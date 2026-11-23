@@ -235,6 +235,14 @@
             </div>
             <p class="dm-persec" id="dm-persec"></p>
 
+            <h4 class="dm-sub">초당 배당 (환산)</h4>
+            <dl class="dm-info">
+                <div class="dm-row"><dt>S계좌</dt><dd id="dm-ps-s">-</dd></div>
+                <div class="dm-row"><dt>A계좌</dt><dd id="dm-ps-a">-</dd></div>
+                <div class="dm-row"><dt>합계</dt><dd id="dm-ps-t">-</dd></div>
+            </dl>
+            <p class="dm-foot" id="dm-ps-note"></p>
+
             <h4 class="dm-sub">S계좌 예상 배당 (누적) · 일별</h4>
             <div class="dm-chart"><canvas id="dm-chart-c" aria-label="S계좌 예상 배당 누적 일별 차트. 오늘 막대는 매초 늘어납니다" role="img"></canvas></div>
             <p class="dm-foot" id="dm-cum-note"></p>
@@ -354,6 +362,7 @@
             const charts = [];
             let cumChart = null, cumDay = 0;   // 누적 차트와 그 차트가 만들어진 날(KST 자정)
             let receipts = null;                // 마지막으로 읽은 수령 내역 { a, si }
+            let aMonthly = null;                // A계좌 월 예상 배당(원): 시트 '투자종목' 탭의 수량 × 1주당 분배금 합
             const modal = $('dividendModal');
             const isModalOpen = () => modal.classList.contains('active');
 
@@ -413,6 +422,26 @@
                         return { a, s, si };
                     });
             }
+            // A계좌 월 예상 배당: 시트 '투자종목' 탭(gid)에서 계좌=A 행의 수량 × DIV 합
+            const INV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=877720878';
+            function fetchAMonthly() {
+                return fetch(INV_URL, { cache: 'no-store' })
+                    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(text => {
+                        const rows = parseCSV(text);
+                        const head = rows[0].map(h => h.replace(/\s+/g, ''));
+                        const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV');
+                        if (cAcc < 0 || cQ < 0 || cDiv < 0) throw new Error('컬럼을 찾을 수 없습니다.');
+                        let sum = 0, n = 0;
+                        for (const r of rows.slice(1)) {
+                            if ((r[cAcc] || '').trim() !== 'A' || (r[cCode] || '').trim().toUpperCase() === 'SUM') continue;
+                            const q = num(r[cQ]), d = num(r[cDiv]);
+                            if (q > 0 && d > 0) { sum += q * d; n++; }
+                        }
+                        if (!n) throw new Error('A계좌 보유 행이 없습니다.');
+                        return sum;
+                    });
+            }
             function renderReceipts(items, p) {
                 const dstr = t => { const d = new Date(t); return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0'); };
                 const mkey = monthKey;
@@ -447,8 +476,10 @@
                 const getJson = u => fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
                         // 수령 내역 실패는 해당 섹션만 안내하고, S계좌 실배당은 0으로 둔다
                 const rc = fetchReceipts().catch(err => { console.error('수령 내역 오류:', err); return null; });
-                Promise.all([getJson(PLAN_URL), rc])
-                    .then(([plan, r]) => {
+                const am = fetchAMonthly().catch(err => { console.error('A계좌 보유 정보 오류:', err); return null; });
+                Promise.all([getJson(PLAN_URL), rc, am])
+                    .then(([plan, r, a]) => {
+                        if (a != null) aMonthly = a;
                         if (r && r.a.length) { renderReceipts(r.a, 'dm-rc'); $('dm-rc-msg').hidden = true; } else $('dm-rc-msg').hidden = false;
                         if (r && r.si.length) { renderReceipts(r.si, 'dm-sc'); $('dm-sc-msg').hidden = true; } else $('dm-sc-msg').hidden = false;
                         receipts = r;
@@ -524,6 +555,14 @@
                 setText('dm-month', row ? won(row.month) : '-');
 
                 setText('dm-year', row ? won(row.year) : '-');
+
+                // 초당 배당(환산): S계좌는 오늘 예상 일배당 ÷ 86,400초, A계좌는 월 예상 배당 ÷ 30일
+                const sPer = row ? row.daily / 86400 : null;
+                const aPer = aMonthly != null ? aMonthly / (30 * 86400) : null;
+                setText('dm-ps-s', sPer != null ? fmt(sPer, 5) + '원' : '-');
+                setText('dm-ps-a', aPer != null ? fmt(aPer, 5) + '원' : '-');
+                setText('dm-ps-t', sPer != null && aPer != null ? fmt(sPer + aPer, 5) + '원' : '-');
+                setText('dm-ps-note', 'S계좌는 오늘 예상 일배당 ÷ 86,400초, A계좌는 월 예상 배당(보유 수량 × 1주당 분배금) ÷ 30일로 환산한 값입니다. A계좌는 실제로 월 2회 입금됩니다.');
 
             }
 

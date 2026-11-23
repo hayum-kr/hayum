@@ -16,6 +16,7 @@ To preview locally: `python -m http.server` in the repo root (needed because of 
   - Scale of A계좌 is ~100x S계좌. The receipts sections are per account; the monthly totals/chart at the bottom show S+A summed (stacked), per the owner's request.
   - `data/plan.json` is public; its `strategy` block is notes only (not read by the page).
   - UI text uses only "S계좌"/"A계좌" labels.
+  - "초당 배당 (환산)" block: S계좌 = today's `daily`/86400 from the plan; A계좌 = sum of 수량 × DIV over 계좌=`A` rows of the `투자종목` tab (gid 877720878, `INV_URL`, headers `계좌`,`코드`,`수량`,`DIV`) ÷ (30 × 86400). Update holdings in the sheet only; if the tab is recreated, update the gid. A failure just leaves "-".
 - Gotcha: gviz returns the first tab (Dashboard) with no error if a sheet *name* doesn't exist, so the page uses `gid`. If the `배당내역` tab is deleted/recreated, update the gid in `RC_URL`.
 - Sheet is public; making it private breaks the Dividend section.
 
