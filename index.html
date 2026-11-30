@@ -218,14 +218,14 @@
             </div>
             <p class="dm-asof" id="dm-asof"></p>
 
-            <h4 class="dm-sub dm-sub-first">S계좌 실시간 배당</h4>
+            <h4 class="dm-sub dm-sub-first">A계좌 실시간 배당</h4>
             <div class="dm-live">
                 <div class="dividend-cell">
                     <span class="dividend-label">오늘 예상배당</span>
                     <span class="dividend-value"><span id="dm-today">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
-                    <span class="dividend-label">예상배당 (누적)</span>
+                    <span class="dividend-label">월 예상배당</span>
                     <span class="dividend-value"><span id="dm-expected">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
@@ -235,42 +235,20 @@
             </div>
             <p class="dm-persec" id="dm-persec"></p>
 
-            <h4 class="dm-sub">초당 배당 (환산)</h4>
-            <dl class="dm-info">
-                <div class="dm-row"><dt>S계좌</dt><dd id="dm-ps-s">-</dd></div>
-                <div class="dm-row"><dt>A계좌</dt><dd id="dm-ps-a">-</dd></div>
-                <div class="dm-row"><dt>합계</dt><dd id="dm-ps-t">-</dd></div>
-            </dl>
-            <p class="dm-foot" id="dm-ps-note"></p>
-
-            <h4 class="dm-sub">S계좌 예상 배당 (누적) · 일별</h4>
-            <div class="dm-chart"><canvas id="dm-chart-c" aria-label="S계좌 예상 배당 누적 일별 차트. 오늘 막대는 매초 늘어납니다" role="img"></canvas></div>
-            <p class="dm-foot" id="dm-cum-note"></p>
-
-            <h4 class="dm-sub">S계좌 배당 정보</h4>
+            <h4 class="dm-sub">A계좌 배당 정보</h4>
             <dl class="dm-info">
                 <div class="dm-row"><dt>보유 수량 (합계)</dt><dd id="dm-qty">-</dd></div>
-                <div class="dm-row"><dt>오늘 예상 일배당</dt><dd id="dm-daily">-</dd></div>
+                <div class="dm-row"><dt>초당 (환산)</dt><dd id="dm-sec">-</dd></div>
                 <div class="dm-row"><dt>시간당 (환산)</dt><dd id="dm-hour">-</dd></div>
-                <div class="dm-row"><dt>주간 (현재 수량 유지 시)</dt><dd id="dm-week">-</dd></div>
+                <div class="dm-row"><dt>일 (환산)</dt><dd id="dm-daily">-</dd></div>
+                <div class="dm-row"><dt>주간 (환산)</dt><dd id="dm-week">-</dd></div>
                 <div class="dm-row"><dt>월간 (현재 수량 유지 시)</dt><dd id="dm-month">-</dd></div>
                 <div class="dm-row"><dt>연간 (현재 수량 유지 시)</dt><dd id="dm-year">-</dd></div>
             </dl>
 
-            <h4 class="dm-sub">S계좌 · 실제 배당 수령 내역</h4>
-            <p class="dm-goal-head" id="dm-sc-range">실제 입금 기준</p>
-            <dl class="dm-info">
-                <div class="dm-row"><dt>누적 수령액</dt><dd id="dm-sc-total">-</dd></div>
-                <div class="dm-row"><dt>이번 달 수령액</dt><dd id="dm-sc-month">-</dd></div>
-                <div class="dm-row"><dt>최근 입금</dt><dd id="dm-sc-last">-</dd></div>
-                <div class="dm-row"><dt>입금 횟수</dt><dd id="dm-sc-count">-</dd></div>
-            </dl>
-            <div class="dm-rc-months" id="dm-sc-months"></div>
-            <p class="dm-foot" id="dm-sc-msg" hidden>수령 내역이 아직 없거나 불러오지 못했습니다.</p>
-
             <h4 class="dm-sub">A계좌 · 실제 배당 수령 내역</h4>
             <p class="dm-goal-head" id="dm-rc-range">실제 입금 기준</p>
-            <p class="dm-goal-head">S계좌와 별개 계좌입니다. 배당 받을 때마다 재투자하는 계좌의 실제 입금 이력입니다.</p>
+            <p class="dm-goal-head">배당 받을 때마다 재투자하는 계좌의 실제 입금 이력입니다.</p>
             <dl class="dm-info">
                 <div class="dm-row"><dt>누적 수령액</dt><dd id="dm-rc-total">-</dd></div>
                 <div class="dm-row"><dt>이번 달 수령액</dt><dd id="dm-rc-month">-</dd></div>
@@ -280,18 +258,13 @@
             <div class="dm-rc-months" id="dm-rc-months"></div>
             <p class="dm-foot" id="dm-rc-msg" hidden>수령 내역을 불러오지 못했습니다.</p>
 
-            <h4 class="dm-sub">월별 실제 배당 합계 (S계좌 + A계좌)</h4>
-            <p class="dm-goal-head" id="dm-mt-total">-</p>
-            <dl class="dm-info" id="dm-mt-list"></dl>
-
-            <h4 class="dm-sub">월별 실제 배당 (S계좌 + A계좌)</h4>
-            <div class="dm-chart"><canvas id="dm-chart-m" aria-label="S계좌와 A계좌 월별 실제 배당 합계 차트" role="img"></canvas></div>
+            <h4 class="dm-sub">월별 실제 배당 차트</h4>
+            <div class="dm-chart"><canvas id="dm-chart-m" aria-label="월별 실제 배당 차트" role="img"></canvas></div>
             <p class="dm-foot" id="dm-chart-msg" hidden>차트를 불러오지 못했습니다.</p>
 
             <p class="dm-foot">
-                일배당은 보유 수량 × 1주당 배당으로 계산한 하루치 예상 배당입니다.
-                초 단위로 늘어나는 숫자는 하루치를 24시간에 균등하게 나눈 환산값이며, 실제 입금은 입금일에 실배당으로 반영됩니다.
-                S계좌 예상은 오늘부터 현재 보유·매수 계획 기준(지난 날짜는 기록 기반 추정), 실제는 입금된 실배당 기준입니다.
+                월 예상배당은 A계좌의 현재 보유 수량 × 1주당 월 분배금을 합한 값이며, 일 단위는 이를 30일로 나눈 값입니다.
+                초 단위로 늘어나는 숫자는 하루치를 24시간에 균등하게 나눈 환산값이며, 실제 입금은 월 2회(월초·월중)이고 입금일에 실배당으로 반영됩니다.
                 2026년 6월 입금은 보기 좋게 7월에 합산해 표시합니다.
                 모든 값은 예상이므로 실제와 다를 수 있습니다.
             </p>
@@ -330,7 +303,6 @@
         // ===== Dividend (live from Google Sheet) =====
         (function () {
             const SHEET_ID = '15JOMe2aw_4OFUDklv3xyUnRJqbZlkcnOgkJUTh_ETzc';
-            const PLAN_URL = 'data/plan.json';
             const CHART_JS = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
             const $ = id => document.getElementById(id);
             const setText = (id, v) => { $(id).textContent = v; };
@@ -356,14 +328,12 @@
             const DAY = 86400000, KST = 9 * 3600000;
 
             const REFRESH_MS = 60000;           // 자동 새로고침 주기 (1분)
-            let data = null;                    // 시트에서 읽은 일자별 데이터
             let lastLoaded = null;
             let loading = false;
             const charts = [];
-            let cumChart = null, cumDay = 0;   // 누적 차트와 그 차트가 만들어진 날(KST 자정)
-            let receipts = null;                // 마지막으로 읽은 수령 내역 { a, si }
-            let aMonthly = null;                // A계좌 월 예상 배당(원): 시트 '투자종목' 탭의 수량 × 1주당 분배금 합
-            let sRows = null;                   // S계좌 보유 [{ code, qty, div, buy }]: 시트 '투자종목' 탭
+            let receipts = null;                // 마지막으로 읽은 A계좌 수령 내역
+            let holdings = null;                // 마지막으로 읽은 A계좌 보유 { qty, monthly }: 시트 '투자종목' 탭
+            let stale = false;                  // 이번 새로고침에서 보유 정보를 못 읽었는지
             const modal = $('dividendModal');
             const isModalOpen = () => modal.classList.contains('active');
 
@@ -373,57 +343,10 @@
             const monthKey = t => { const d = new Date(t), k = d.getUTCFullYear() * 12 + d.getUTCMonth(); return k === 2026 * 12 + 5 ? k + 1 : k; };
             const hms = d => { const k = new Date(d.getTime() + KST); return [k.getUTCHours(), k.getUTCMinutes(), k.getUTCSeconds()].map(v => String(v).padStart(2, '0')).join(':'); };
 
-            // ===== 일자별 예상 배당 생성 =====
-            // 지난 날짜는 계획(data/plan.json), 오늘부터는 live(시트의 현재 보유·1주당 분배금·매수수량)를 쓴다.
-            // plan.confirmed 다음 날 ~ 어제의 수량은 확정일 수량에서 시트의 현재 수량까지 평일 수에 비례해 추정한다.
-            // live 가 없으면(시트 읽기 실패) 전부 계획으로 계산한다.
-            // BEGIN-PLAN
-            function buildSeries(plan, actualRows, live) {
-                const t0 = ymd(plan.start), t1 = ymd(plan.end);
-                if (isNaN(t0) || isNaN(t1) || t1 < t0) throw new Error('계획 기간이 올바르지 않습니다.');
-                const hs = plan.holdings.slice();
-                if (live) for (const r of live.rows)            // 시트에만 있는 새 종목
-                    if (!hs.some(h => h.code === r.code)) hs.push({ code: r.code, qty0: 0, perShare: r.div / 30 });
-                const rows = live ? hs.map(h => live.rows.find(r => r.code === h.code) || { qty: 0, div: 0, buy: 0 }) : null;
-                const qty = hs.map(h => h.qty0);
-                const isWd = t => { const w = new Date(t).getUTCDay(); return w >= 1 && w <= 5; };
-                const confirmed = ymd(plan.confirmed);
-                let span = 0, passed = 0, base = null, cur = null;
-                if (live) for (let t = confirmed + DAY; t <= live.today; t += DAY) if (isWd(t)) span++;
-                const sched = plan.schedule.map(s => ({ t: ymd(s.from), n: s.perWeekday })).sort((a, b) => a.t - b.t);
-                const events = (plan.events || []).map(e => ({ t: ymd(e.date), add: e.add })).sort((a, b) => a.t - b.t);
-                const act = new Map(actualRows.map(r => [r.t, r.actual]));
-                const out = [];
-                let lastActual = 0;
-                for (let t = t0; t <= t1; t += DAY) {
-                    let s = null;
-                    for (const x of sched) if (x.t <= t) s = x;
-                    if (s && isWd(t)) for (let i = 0; i < qty.length; i++) qty[i] += s.n[i] || 0;
-                    for (const e of events) if (e.t === t) for (let i = 0; i < qty.length; i++) qty[i] += e.add[i] || 0;
-                    if (t === confirmed) base = qty.slice();
-
-                    let q = qty, per = i => hs[i].perShare;
-                    if (live && t >= live.today) {          // 오늘 = 시트 보유, 내일부터 평일마다 매수수량 추가
-                        if (!cur) cur = rows.map(r => r.qty);
-                        else if (isWd(t)) cur = cur.map((v, i) => v + rows[i].buy);
-                        q = cur; per = i => rows[i].div / 30;
-                    } else if (live && base && t > confirmed && span) {
-                        if (isWd(t)) passed++;
-                        q = base.map((v, i) => v + (rows[i].qty - v) * passed / span);
-                    }
-                    let daily = 0, total = 0;
-                    for (let i = 0; i < q.length; i++) { daily += q[i] * per(i); total += q[i]; }
-                    if (act.has(t)) lastActual = act.get(t);
-                    out.push({ t, daily, actual: lastActual, qty: total, week: daily * 7, month: daily * 30, year: daily * 365 });
-                }
-                return out;
-            }
-            // END-PLAN
-
             // ===== 실제 배당 수령 내역 (시트 '배당내역' 탭, gid로 조회) =====
             const RC_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=1679568385';
             function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-            // '배당내역' 탭 한 곳에서 실제 입금을 읽는다. 배당계좌 열: A계좌 / S계좌 (없으면 A계좌로 간주)
+            // '배당내역' 탭에서 A계좌 실제 입금을 읽는다. 배당계좌 열이 비어 있으면 A계좌로 간주하고, 다른 계좌는 제외한다
             function fetchReceipts() {
                 return fetch(RC_URL, { cache: 'no-store' })
                     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
@@ -436,39 +359,33 @@
                             .map(r => ({ t: ymd(r[cD]), name: (r[cN] || '').trim(), amt: num(r[cA]), acc: cAcc < 0 ? 'A계좌' : (r[cAcc] || '').trim() }))
                             .filter(x => !isNaN(x.t) && x.amt > 0)
                             .sort((a, b) => a.t - b.t);
-                        const a = all.filter(x => x.acc !== 'S계좌');
-                        let cum = 0;
-                        const si = all.filter(x => x.acc === 'S계좌');
-                        const s = si.map(x => ({ t: x.t, actual: (cum += x.amt) }));   // S계좌 누적 실배당
-                        return { a, s, si };
+                        return all.filter(x => x.acc === 'A계좌' || x.acc === '');
                     });
             }
-            // 보유 현황: 시트 '투자종목' 탭(gid). A계좌는 월 예상 배당(수량 × DIV 합), S계좌는 종목별 수량·DIV·매수수량
+            // A계좌 보유 현황: 시트 '투자종목' 탭(gid). 월 예상 배당 = 수량 × DIV(1주당 월 분배금)의 합
             const INV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=877720878';
             function fetchHoldings() {
                 return fetch(INV_URL, { cache: 'no-store' })
                     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-                    .then(text => {
-                        const rows = parseCSV(text);
-                        const head = rows[0].map(h => h.replace(/\s+/g, ''));
-                        const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV'), cBuy = head.indexOf('매수수량');
-                        if (cAcc < 0 || cCode < 0 || cQ < 0 || cDiv < 0) throw new Error('컬럼을 찾을 수 없습니다.');
-                        let sum = 0, n = 0, sOk = cBuy >= 0;
-                        const s = [];
-                        for (const r of rows.slice(1)) {
-                            const acc = (r[cAcc] || '').trim(), code = (r[cCode] || '').trim().toUpperCase();
-                            if ((acc !== 'A' && acc !== 'S') || code === 'SUM') continue;
-                            const q = num(r[cQ]), d = num(r[cDiv]);
-                            if (acc === 'A') { if (q > 0 && d > 0) { sum += q * d; n++; } continue; }
-                            // S계좌: 코드가 비었거나, 보유 중인데 DIV가 없으면 시트 값을 믿지 않고 계획으로 계산한다
-                            if (!code || (q > 0 && d <= 0)) sOk = false;
-                            s.push({ code, qty: q, div: d, buy: sOk ? num(r[cBuy]) : 0 });
-                        }
-                        const a = n ? sum : null, sRows = sOk && s.some(x => x.qty > 0) ? s : null;
-                        if (a == null && !sRows) throw new Error('보유 행이 없습니다.');
-                        return { a, s: sRows };
-                    });
+                    .then(text => parseHoldings(parseCSV(text)));
             }
+            // BEGIN-HOLDINGS
+            function parseHoldings(rows) {
+                const head = rows[0].map(h => h.replace(/\s+/g, ''));
+                const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV');
+                if (cAcc < 0 || cCode < 0 || cQ < 0 || cDiv < 0) throw new Error('컬럼을 찾을 수 없습니다.');
+                let qty = 0, monthly = 0, n = 0;
+                for (const r of rows.slice(1)) {
+                    if ((r[cAcc] || '').trim() !== 'A' || (r[cCode] || '').trim().toUpperCase() === 'SUM') continue;
+                    const q = num(r[cQ]), d = num(r[cDiv]);
+                    // 보유 중인데 DIV가 없으면 합계가 작게 나오므로 이번 값은 쓰지 않는다. 수량 0은 정상(매도)
+                    if (q > 0 && d <= 0) throw new Error('DIV가 비어 있는 보유 종목이 있습니다.');
+                    qty += q; monthly += q * d; n++;
+                }
+                if (!n) throw new Error('보유 행이 없습니다.');
+                return { qty, monthly };
+            }
+            // END-HOLDINGS
             function renderReceipts(items, p) {
                 const dstr = t => { const d = new Date(t); return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0'); };
                 const mkey = monthKey;
@@ -500,129 +417,72 @@
             function load() {
                 if (loading) return;
                 loading = true;
-                const getJson = u => fetch(u, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-                        // 수령 내역 실패는 해당 섹션만 안내하고, S계좌 실배당은 0으로 둔다
                 const rc = fetchReceipts().catch(err => { console.error('수령 내역 오류:', err); return null; });
                 const hd = fetchHoldings().catch(err => { console.error('보유 정보 오류:', err); return null; });
-                Promise.all([getJson(PLAN_URL), rc, hd])
-                    .then(([plan, r, h]) => {
-                        if (h && h.a != null) aMonthly = h.a;
-                        if (h && h.s) sRows = h.s;          // 이번에 못 읽으면 직전에 읽은 값을 유지
-                        if (r && r.a.length) { renderReceipts(r.a, 'dm-rc'); $('dm-rc-msg').hidden = true; } else $('dm-rc-msg').hidden = false;
-                        if (r && r.si.length) { renderReceipts(r.si, 'dm-sc'); $('dm-sc-msg').hidden = true; } else $('dm-sc-msg').hidden = false;
-                        receipts = r;
-                        renderMonthly();
-                        data = buildSeries(plan, r ? r.s : [], sRows && { today: kstDayStart(), rows: sRows });
+                Promise.all([rc, hd])
+                    .then(([r, h]) => {
+                        if (h) holdings = h;                // 이번에 못 읽으면 직전에 읽은 값을 유지
+                        stale = !h;
+                        if (r) receipts = r;
+                        if (r && r.length) {
+                            renderReceipts(r, 'dm-rc');
+                            setText('dm-actual', fmt(r.reduce((s, x) => s + x.amt, 0), 0));
+                        }
+                        $('dm-rc-msg').hidden = !!(r && r.length);
                         if (isModalOpen()) renderCharts();
-                        lastLoaded = new Date();
+                        if (r || h) lastLoaded = new Date();
+                        else if (!lastLoaded) setText('dm-asof', '데이터를 불러오지 못했습니다');
                         fillInfo();
                         tick();
                     })
-                    .catch(err => {
-                        console.error('배당 데이터 오류:', err);
-                        if (!data) setText('dm-asof', '데이터를 불러오지 못했습니다');
-                        else setText('dm-persec', $('dm-persec').textContent + ' · 갱신 실패(이전 데이터 표시 중)');
-                    })
+                    .catch(err => console.error('배당 데이터 오류:', err))
                     .finally(() => { loading = false; });
             }
 
-            // 오늘 기준 계산값
-            function calc() {
-                const todayStart = kstDayStart();
-                const frac = ((Date.now() + KST) - todayStart) / DAY;
-                let expected = 0, actual = 0, today = null;
-                for (const d of data) {
-                    if (d.t < todayStart) { expected += d.daily; actual = d.actual; }
-                    else if (d.t === todayStart) { today = d; actual = d.actual; }
-                }
-                const todayAmt = today ? today.daily * frac : 0;
-                expected += todayAmt;
-
-                return { expected, actual, today, todayAmt };
-            }
-
+            // 매초 갱신: 오늘 예상배당(현재 시각까지)과 기준 시각
             function tick() {
-                if (!data) return;
-                const c = calc();
-                const exp4 = fmt(c.expected, 4), today4 = fmt(c.todayAmt, 4), act0 = fmt(c.actual, 0);
-                setText('dm-expected', exp4);
-                setText('dm-today', today4);
-                setText('dm-actual', act0);
-
-                const note = c.today
-                    ? '오늘 예상 일배당 ' + fmt(c.today.daily, 0) + '원 · 초당 약 ' + fmt(c.today.daily / 86400, 5) + '원씩 증가'
-                    : '';
-                setText('dm-persec', note);
-
+                if (!lastLoaded) return;
                 const k = new Date(Date.now() + KST);
                 const asof = k.getUTCFullYear() + '. ' + String(k.getUTCMonth() + 1).padStart(2, '0') + '. ' + String(k.getUTCDate()).padStart(2, '0') + ' 기준'
-                    + (lastLoaded ? ' · 시트 갱신 ' + hms(lastLoaded) : '');
+                    + ' · 시트 갱신 ' + hms(lastLoaded);
                 setText('dm-asof', asof);
 
-                if (cumChart) {
-                    if (cumDay !== kstDayStart()) renderCharts();      // 날짜가 바뀌면 다시 그린다
-                    else {
-                        const v = cumChart.data.datasets[0].data;
-                        v[v.length - 1] = c.expected;
-                        cumChart.update('none');
-                        setText('dm-cum-note', '오늘 ' + fmt(c.todayAmt, 4) + '원 · 누적 ' + fmt(c.expected, 4) + '원 (오늘 막대는 매초 늘어납니다)');
-                    }
-                }
+                if (!holdings) { setText('dm-persec', stale ? '보유 정보를 불러오지 못했습니다' : ''); return; }
+                const daily = holdings.monthly / 30;
+                const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
+                setText('dm-today', fmt(daily * frac, 4));
+                setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
+                    + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
             }
 
-            // 상세 창의 "배당 정보" 채우기 (오늘 행 기준, 없으면 마지막 지난 행)
+            // 상세 창의 월 예상배당과 "배당 정보" 채우기
             function fillInfo() {
-                const todayStart = kstDayStart();
-                let row = null;
-                for (const d of data) if (d.t <= todayStart) row = d;
+                if (!holdings) return;
+                const m = holdings.monthly, daily = m / 30;
                 const won = n => fmt(n, 0) + '원';
-                setText('dm-qty', row ? fmt(row.qty, 0) + '주' : '-');
-                setText('dm-daily', row ? won(row.daily) : '-');
-                setText('dm-hour', row ? fmt(row.daily / 24, 2) + '원' : '-');
-                setText('dm-week', row ? won(row.week) : '-');
-                setText('dm-month', row ? won(row.month) : '-');
-
-                setText('dm-year', row ? won(row.year) : '-');
-
-                // 초당 배당(환산): S계좌는 오늘 예상 일배당 ÷ 86,400초, A계좌는 월 예상 배당 ÷ 30일
-                const sPer = row ? row.daily / 86400 : null;
-                const aPer = aMonthly != null ? aMonthly / (30 * 86400) : null;
-                setText('dm-ps-s', sPer != null ? fmt(sPer, 5) + '원' : '-');
-                setText('dm-ps-a', aPer != null ? fmt(aPer, 5) + '원' : '-');
-                setText('dm-ps-t', sPer != null && aPer != null ? fmt(sPer + aPer, 5) + '원' : '-');
-                setText('dm-ps-note', (sRows ? 'S계좌는 시트의 현재 보유 기준 ' : 'S계좌는 시트를 읽지 못해 저장된 계획 기준 ') + '오늘 예상 일배당 ÷ 86,400초, A계좌는 월 예상 배당(보유 수량 × 1주당 분배금) ÷ 30일로 환산한 값입니다. A계좌는 실제로 월 2회 입금됩니다.');
-
+                setText('dm-expected', fmt(m, 0));
+                setText('dm-qty', fmt(holdings.qty, 0) + '주');
+                setText('dm-sec', fmt(daily / 86400, 5) + '원');
+                setText('dm-hour', fmt(daily / 24, 2) + '원');
+                setText('dm-daily', won(daily));
+                setText('dm-week', won(daily * 7));
+                setText('dm-month', won(m));
+                setText('dm-year', won(m * 12));
             }
 
-            // ===== 월별 실제 배당 합계 (S계좌 / A계좌 따로) + 차트 =====
+            // ===== 월별 실제 배당 차트 =====
             function monthlyTotals() {
-                if (!receipts) return null;
-                const mkey = monthKey;
-                const all = receipts.a.concat(receipts.si);
-                if (!all.length) return null;
-                const sumBy = items => { const m = new Map(); for (const x of items) m.set(mkey(x.t), (m.get(mkey(x.t)) || 0) + x.amt); return m; };
-                const ma = sumBy(receipts.a), ms = sumBy(receipts.si);
-                let lo = Infinity, hi = mkey(kstDayStart());
-                for (const x of all) { lo = Math.min(lo, mkey(x.t)); hi = Math.max(hi, mkey(x.t)); }
+                if (!receipts || !receipts.length) return null;
+                const sums = new Map();
+                for (const x of receipts) sums.set(monthKey(x.t), (sums.get(monthKey(x.t)) || 0) + x.amt);
+                let lo = Infinity, hi = monthKey(kstDayStart());
+                for (const k of sums.keys()) { lo = Math.min(lo, k); hi = Math.max(hi, k); }
                 const keys = []; for (let k = lo; k <= hi; k++) keys.push(k);
                 const pad = v => String(v).padStart(2, '0');
                 return {
                     labels: keys.map(k => pad(Math.floor(k / 12) % 100) + '.' + pad(k % 12 + 1)),
-                    a: keys.map(k => ma.get(k) || 0), s: keys.map(k => ms.get(k) || 0)
+                    values: keys.map(k => sums.get(k) || 0)
                 };
-            }
-            function renderMonthly() {
-                const list = $('dm-mt-list'); list.textContent = '';
-                const m = monthlyTotals();
-                if (!m) return;
-                const sum = arr => arr.reduce((x, y) => x + y, 0);
-                setText('dm-mt-total', '누적 합계 ' + fmt(sum(m.a) + sum(m.s), 0) + '원');
-                for (let i = m.labels.length - 1; i >= 0; i--) {          // 최근 달이 위로
-                    const row = mk('div', 'dm-row');
-                    row.appendChild(mk('dt', null, '20' + m.labels[i] + ' 합계'));
-                    row.appendChild(mk('dd', null, fmt(m.a[i] + m.s[i], 0) + '원'));
-                    list.appendChild(row);
-                }
             }
             function loadChartJs() {
                 if (window.Chart) return Promise.resolve();
@@ -634,75 +494,29 @@
                     document.head.appendChild(sc);
                 });
             }
-            // 11/1 ~ 오늘의 일별 예상 배당 누적 (오늘 값은 현재 시각까지)
-            function cumSeries() {
-                const ts = kstDayStart(), frac = ((Date.now() + KST) - ts) / DAY;
-                const labels = [], vals = [];
-                let cum = 0;
-                for (const d of data) {
-                    if (d.t > ts) break;
-                    cum += d.t === ts ? d.daily * frac : d.daily;
-                    const k = new Date(d.t);
-                    labels.push((k.getUTCMonth() + 1) + '/' + k.getUTCDate());
-                    vals.push(cum);
-                }
-                return { labels, vals };
-            }
             function renderCharts() {
                 const m = monthlyTotals();
-                if (!m && !data) return;
+                if (!m) return;
                 loadChartJs().then(() => {
                     $('dm-chart-msg').hidden = true;
                     charts.splice(0).forEach(ch => ch.destroy());
-                    cumChart = null;
-                    const ACCENT = '#8a6a3f', INK = '#16130f', INK_SOFT = '#5b554d', LINE = '#e8e4dd';
-                    if (data) {
-                        const cs = cumSeries();
-                        if (cs.vals.length) {
-                            cumDay = kstDayStart();
-                            cumChart = new Chart($('dm-chart-c'), {
-                                type: 'bar',
-                                data: { labels: cs.labels, datasets: [{ label: 'S계좌 예상 배당 (누적)', data: cs.vals, backgroundColor: cs.vals.map((_, i) => i === cs.vals.length - 1 ? INK : ACCENT) }] },
-                                options: {
-                                    responsive: true, maintainAspectRatio: false, animation: false,
-                                    plugins: {
-                                        legend: { display: false },
-                                        tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' 누적 ' + fmt(c.parsed.y, 2) + '원' } }
-                                    },
-                                    scales: {
-                                        x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, color: INK_SOFT, font: { size: 14 } }, grid: { display: false } },
-                                        y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
-                                    }
-                                }
-                            });
-                            charts.push(cumChart);
-                        }
-                    }
-                    if (m) charts.push(new Chart($('dm-chart-m'), {
+                    const INK = '#16130f', INK_SOFT = '#5b554d', LINE = '#e8e4dd';
+                    charts.push(new Chart($('dm-chart-m'), {
                         type: 'bar',
                         data: {
                             labels: m.labels.slice().reverse(),                 // 최근 달이 왼쪽
-                            datasets: [
-                                { label: 'A계좌', data: m.a.slice().reverse(), backgroundColor: INK },
-                                { label: 'S계좌', data: m.s.slice().reverse(), backgroundColor: ACCENT }
-                            ]
+                            datasets: [{ label: '실제 배당', data: m.values.slice().reverse(), backgroundColor: INK }]
                         },
                         options: {
                             responsive: true, maintainAspectRatio: false, animation: false,
                             interaction: { mode: 'index', intersect: false },
                             plugins: {
-                                legend: { display: true, labels: { boxWidth: 14, color: INK_SOFT, font: { size: 15 } } },
-                                tooltip: {
-                                    titleFont: { size: 15 }, bodyFont: { size: 15 }, footerFont: { size: 15 }, padding: 10,
-                                    callbacks: {
-                                        label: c => ' ' + c.dataset.label + ': ' + fmt(c.parsed.y, 0) + '원',
-                                        footer: items => '합계: ' + fmt(items.reduce((x, it) => x + it.parsed.y, 0), 0) + '원'
-                                    }
-                                }
+                                legend: { display: false },
+                                tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' ' + fmt(c.parsed.y, 0) + '원' } }
                             },
                             scales: {
-                                x: { stacked: true, ticks: { maxRotation: 0, color: INK_SOFT, font: { size: 14 } }, grid: { display: false } },
-                                y: { stacked: true, beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
+                                x: { ticks: { maxRotation: 0, color: INK_SOFT, font: { size: 14 } }, grid: { display: false } },
+                                y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
                             }
                         }
                     }));
@@ -714,7 +528,7 @@
                 modal.classList.add('active');
                 modal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
-                if (data) { fillInfo(); tick(); }
+                tick();
                 renderCharts();
                 load();                         // 열 때 최신 데이터로 갱신
                 $('dm-box').focus({ preventScroll: true });
