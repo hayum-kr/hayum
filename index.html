@@ -455,9 +455,9 @@
                 if (!holdings) { setText('dm-persec', stale ? '보유 정보를 불러오지 못했습니다' : ''); return; }
                 const daily = holdings.monthly / 30;
                 const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
-                setText('dm-today', fmt(daily * frac, 4));
+                setText('dm-today', fmt(daily * frac, 2));
                 // 이번 달 1일 0시부터 지금까지 (현재 보유 수량 기준, 월 예상배당을 넘지 않게)
-                setText('dm-mtd', fmt(Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac)), 4));
+                setText('dm-mtd', fmt(Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac)), 2));
                 setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
                     + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
             }
