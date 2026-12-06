@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261104e">
+    <link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 
@@ -225,7 +225,7 @@
                     <span class="dividend-value"><span id="dm-today">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
-                    <span class="dividend-label">이번 달 예상배당 (오늘까지)</span>
+                    <span class="dividend-label">이번 달 누적</span>
                     <span class="dividend-value"><span id="dm-mtd">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
@@ -273,7 +273,7 @@
             <p class="dm-foot" id="dm-chart-msg" hidden>차트를 불러오지 못했습니다.</p>
 
             <p class="dm-foot">
-                "이번 달 예상배당"은 현재 보유 수량으로 이번 달 1일부터 지금까지 하루치씩 쌓은 값입니다.
+                "이번 달 누적"은 현재 보유 수량으로 이번 달 1일부터 지금까지 하루치씩 쌓은 값입니다.
                 월 예상배당은 A계좌의 현재 보유 수량 × 1주당 월 분배금을 합한 값이며, 일 단위는 이를 30일로 나눈 값입니다.
                 초 단위로 늘어나는 숫자는 하루치를 24시간에 균등하게 나눈 환산값이며, 실제 입금은 월 2회(월초·월중)이고 입금일에 실배당으로 반영됩니다.
                 2026년 6월 입금은 보기 좋게 7월에 합산해 표시합니다.
@@ -465,7 +465,7 @@
                     + ' · 시트 갱신 ' + hms(lastLoaded);
                 setText('dm-asof', asof);
 
-                if (!holdings) { setText('dm-persec', stale ? '보유 정보를 불러오지 못했습니다' : ''); return; }
+                if (!holdings) { setText('dm-persec', stale ? '보유 정보를 불러오지 못했습니다' : ''); fitLive(); return; }
                 const daily = holdings.monthly / 30;
                 const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
                 setText('dm-today', fmt(daily * frac, 2));
@@ -473,7 +473,31 @@
                 setText('dm-mtd', fmt(Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac)), 2));
                 setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
                     + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
+                fitLive();
             }
+
+            // 실시간 배당 칸의 숫자가 한 줄에 안 들어가면 글자 크기를 줄여 한 줄로 맞춘다 (금액이 커져도 줄바꿈 없음)
+            let fitKey = '';
+            function fitLive() {
+                const cells = [...document.querySelectorAll('.dm-live .dividend-cell')];
+                if (!cells.length || !cells[0].clientWidth) return;     // 창이 닫혀 있으면 건너뜀
+                const key = cells.map(c => c.querySelector('.dividend-value').textContent.length).join(',') + '|' + cells[0].clientWidth;
+                if (fitKey === key) return;                             // 글자 수와 폭이 같으면 다시 계산하지 않음
+                fitKey = key;
+                const parts = cells.map(c => ({ w: c.clientWidth, l: c.querySelector('.dividend-label'), v: c.querySelector('.dividend-value') }));
+                for (const p of parts) { p.v.style.fontSize = ''; p.l.style.fontSize = ''; }
+                const base = parseFloat(getComputedStyle(parts[0].v).fontSize);
+                const over = (p, vs, ls) => { p.v.style.fontSize = vs + 'px'; p.l.style.fontSize = ls + 'px'; return p.l.offsetWidth + p.v.offsetWidth + 12 > p.w; };
+                let size = base;                                        // 모든 칸이 같은 크기가 되도록 가장 작은 값에 맞춘다
+                for (const p of parts) { let s2 = base; while (s2 > 14 && over(p, s2, 16)) s2 -= 1; size = Math.min(size, s2); }
+                for (const p of parts) {
+                    let ls = 16;
+                    while (ls > 12 && over(p, size, ls)) ls -= 1;       // 그래도 넘치면 설명 글자도 줄인다
+                    p.v.style.fontSize = size + 'px';
+                    p.l.style.fontSize = ls === 16 ? '' : ls + 'px';
+                }
+            }
+            window.addEventListener('resize', () => { if (isModalOpen()) tick(); });
 
             // 상세 창의 월 예상배당과 "배당 정보" 채우기
             function fillInfo() {
