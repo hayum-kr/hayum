@@ -250,6 +250,10 @@
                 <div class="dm-row"><dt>연간 (현재 수량 유지 시)</dt><dd id="dm-year">-</dd></div>
             </dl>
 
+            <h4 class="dm-sub">종목별 다음 배당</h4>
+            <p class="dm-goal-head">지급일은 직전 지급일 패턴으로 추정한 날짜(주말이면 다음 월요일)이고, 예상 배당금은 보유 수량 × 시트의 1주당 분배금입니다. 실제 금액·날짜는 달라질 수 있습니다.</p>
+            <div id="dm-next"></div>
+
             <h4 class="dm-sub">1주당 분배금 추이</h4>
             <p class="dm-goal-head">증권사에 공시된 1주당 분배금(원)이며, 2026년 7월 지급분부터 표시합니다.</p>
             <div class="dm-chart"><canvas id="dm-chart-d" aria-label="두 ETF의 1주당 분배금 추이 차트" role="img"></canvas></div>
@@ -387,16 +391,17 @@
                 const head = rows[0].map(h => h.replace(/\s+/g, ''));
                 const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV');
                 if (cAcc < 0 || cCode < 0 || cQ < 0 || cDiv < 0) throw new Error('컬럼을 찾을 수 없습니다.');
-                let qty = 0, monthly = 0, n = 0;
+                let qty = 0, monthly = 0, n = 0; const items = [];
                 for (const r of rows.slice(1)) {
                     if ((r[cAcc] || '').trim() !== 'A' || (r[cCode] || '').trim().toUpperCase() === 'SUM') continue;
                     const q = num(r[cQ]), d = num(r[cDiv]);
                     // 보유 중인데 DIV가 없으면 합계가 작게 나오므로 이번 값은 쓰지 않는다. 수량 0은 정상(매도)
                     if (q > 0 && d <= 0) throw new Error('DIV가 비어 있는 보유 종목이 있습니다.');
                     qty += q; monthly += q * d; n++;
+                    if (q > 0) items.push({ code: (r[cCode] || '').trim().toUpperCase(), qty: q, div: d });
                 }
                 if (!n) throw new Error('보유 행이 없습니다.');
-                return { qty, monthly };
+                return { qty, monthly, items };
             }
             // END-HOLDINGS
             function renderReceipts(items, p) {
@@ -499,9 +504,47 @@
             }
             window.addEventListener('resize', () => { if (isModalOpen()) tick(); });
 
+            // 종목별 다음 지급 예상일(직전 지급일의 '일'을 다음 달에 적용, 주말이면 다음 월요일)과 예상 배당금
+            function nextPay(e) {
+                const rows = e.rows.filter(r => !isNaN(ymd(r.pay))).sort((a, b) => ymd(a.pay) - ymd(b.pay));
+                if (!rows.length) return null;
+                const l = new Date(ymd(rows[rows.length - 1].pay)), today = kstDayStart();
+                let y = l.getUTCFullYear(), m = l.getUTCMonth();
+                for (let i = 0; i < 24; i++) {
+                    m++; if (m > 11) { m = 0; y++; }
+                    let t = Date.UTC(y, m, Math.min(l.getUTCDate(), 28));
+                    const wd = new Date(t).getUTCDay();
+                    if (wd === 6) t += 2 * DAY; else if (wd === 0) t += DAY;
+                    if (t >= today) return t;
+                }
+                return null;
+            }
+            function renderNext() {
+                const box = $('dm-next'); box.textContent = '';
+                if (!holdings || !holdings.items) return;
+                const ds = t => { const d = new Date(t); return d.getUTCFullYear() + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.' + String(d.getUTCDate()).padStart(2, '0'); };
+                const list = holdings.items.map(it => {
+                    const e = dist && dist.etfs.find(x => String(x.code).toUpperCase() === it.code);
+                    return { it, e, t: e ? nextPay(e) : null };
+                }).sort((a, b) => (a.t == null) - (b.t == null) || a.t - b.t);
+                for (const { it, e, t } of list) {
+                    const head = mk('p', 'dm-goal-head'); head.appendChild(mk('b', null, e ? (e.name || e.code) : it.code));
+                    if (box.children.length) head.style.marginTop = '26px'; box.appendChild(head);
+                    const dl = mk('dl', 'dm-info');
+                    const add = (k, v) => { const row = mk('div', 'dm-row'); row.appendChild(mk('dt', null, k)); row.appendChild(mk('dd', null, v)); dl.appendChild(row); };
+                    if (t != null) {
+                        const n = Math.round((t - kstDayStart()) / DAY);
+                        add('다음 배당일 (예상)', ds(t) + ' · ' + (n === 0 ? '오늘' : n + '일 남음'));
+                    } else add('다음 배당일 (예상)', '-');
+                    add('예상 배당금', fmt(it.qty * it.div, 0) + '원 (' + fmt(it.qty, 0) + '주 × ' + fmt(it.div, 0) + '원)');
+                    box.appendChild(dl);
+                }
+            }
+
             // 상세 창의 월 예상배당과 "배당 정보" 채우기
             function fillInfo() {
                 if (!holdings) return;
+                renderNext();
                 const m = holdings.monthly, daily = m / 30;
                 const won = n => fmt(n, 0) + '원';
                 setText('dm-expected', fmt(m, 0));
