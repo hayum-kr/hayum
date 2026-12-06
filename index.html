@@ -251,7 +251,7 @@
             </dl>
 
             <h4 class="dm-sub">1주당 분배금 추이</h4>
-            <p class="dm-goal-head">증권사에 공시된 1주당 분배금(원)이며, 지급월 기준입니다.</p>
+            <p class="dm-goal-head">증권사에 공시된 1주당 분배금(원)이며, 2026년 7월 지급분부터 표시합니다.</p>
             <div class="dm-chart"><canvas id="dm-chart-d" aria-label="두 ETF의 1주당 분배금 추이 차트" role="img"></canvas></div>
             <div id="dm-dist"></div>
             <p class="dm-foot" id="dm-dist-msg" hidden>분배금 이력을 불러오지 못했습니다.</p>
@@ -515,7 +515,7 @@
                 });
             }
             // ===== 1주당 분배금 추이 (data/dist.json) =====
-            const payRows = e => e.rows.filter(r => !isNaN(ymd(r.pay))).sort((a, b) => ymd(a.pay) - ymd(b.pay));
+            const payRows = e => e.rows.filter(r => !isNaN(ymd(r.pay)) && (!dist.from || ymd(r.pay) >= ymd(dist.from))).sort((a, b) => ymd(a.pay) - ymd(b.pay));
             function renderDist() {
                 const box = $('dm-dist'); box.textContent = '';
                 const ok = dist && dist.etfs.some(e => payRows(e).length);
@@ -528,8 +528,7 @@
                     const rows = payRows(e);
                     if (!rows.length) continue;
                     const last = rows[rows.length - 1], prev = rows[rows.length - 2];
-                    const year = new Date(ymd(last.pay)).getUTCFullYear();
-                    const yr = rows.filter(r => new Date(ymd(r.pay)).getUTCFullYear() === year);
+                    const yr = rows;
                     const top = yr.reduce((a, b) => (b.amt >= a.amt ? b : a));
                     const avg = yr.reduce((s, r) => s + r.amt, 0) / yr.length;
                     const head = mk('p', 'dm-goal-head'); head.appendChild(mk('b', null, e.name || e.code)); if (box.children.length) head.style.marginTop = '26px'; box.appendChild(head);
@@ -537,9 +536,9 @@
                     const add = (k, v) => { const row = mk('div', 'dm-row'); row.appendChild(mk('dt', null, k)); row.appendChild(mk('dd', null, v)); dl.appendChild(row); };
                     add('최근 분배금', ds(ymd(last.pay)) + ' · ' + fmt(last.amt, 0) + '원');
                     if (prev) add('직전 대비', sg(last.amt - prev.amt) + pc(last.amt - prev.amt, prev.amt));
-                    add(year + '년 최고', fmt(top.amt, 0) + '원 (' + ds(ymd(top.pay)) + ')');
+                    add('기간 최고', fmt(top.amt, 0) + '원 (' + ds(ymd(top.pay)) + ')');
                     add('최고 대비', sg(last.amt - top.amt) + pc(last.amt - top.amt, top.amt));
-                    add(year + '년 평균', fmt(avg, 1) + '원 (' + yr.length + '회)');
+                    add('기간 평균', fmt(avg, 1) + '원 (' + yr.length + '회)');
                     box.appendChild(dl);
                 }
             }
@@ -562,12 +561,12 @@
                 loadChartJs().then(() => {
                     $('dm-chart-msg').hidden = true;
                     charts.splice(0).forEach(ch => ch.destroy());
-                    const INK = '#16130f', INK_SOFT = '#5b554d', LINE = '#e8e4dd', ACCENT = '#8a6a3f';
+                    const INK = '#16130f', INK_SOFT = '#5b554d', LINE = '#e8e4dd', PALETTE = [INK, '#8a6a3f', '#2f6b48', '#5b6f9e'];
                     if (dsr) charts.push(new Chart($('dm-chart-d'), {
                         type: 'line',
                         data: {
                             labels: dsr.labels,
-                            datasets: dsr.sets.map((s, i) => ({ label: s.name, data: s.vals, borderColor: i ? ACCENT : INK, backgroundColor: i ? ACCENT : INK, borderWidth: 2.5, pointRadius: 3.5, tension: 0.15, spanGaps: false }))
+                            datasets: dsr.sets.map((s, i) => ({ label: s.name, data: s.vals, borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length], borderWidth: 2.5, pointRadius: 3.5, tension: 0.15, spanGaps: false }))
                         },
                         options: {
                             responsive: true, maintainAspectRatio: false, animation: false,
