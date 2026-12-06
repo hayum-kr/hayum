@@ -225,6 +225,10 @@
                     <span class="dividend-value"><span id="dm-today">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
+                    <span class="dividend-label">이번 달 예상배당 (오늘까지)</span>
+                    <span class="dividend-value"><span id="dm-mtd">-</span><em>원</em></span>
+                </div>
+                <div class="dividend-cell">
                     <span class="dividend-label">월 예상배당</span>
                     <span class="dividend-value"><span id="dm-expected">-</span><em>원</em></span>
                 </div>
@@ -263,6 +267,7 @@
             <p class="dm-foot" id="dm-chart-msg" hidden>차트를 불러오지 못했습니다.</p>
 
             <p class="dm-foot">
+                "이번 달 예상배당"은 현재 보유 수량으로 이번 달 1일부터 지금까지 하루치씩 쌓은 값입니다.
                 월 예상배당은 A계좌의 현재 보유 수량 × 1주당 월 분배금을 합한 값이며, 일 단위는 이를 30일로 나눈 값입니다.
                 초 단위로 늘어나는 숫자는 하루치를 24시간에 균등하게 나눈 환산값이며, 실제 입금은 월 2회(월초·월중)이고 입금일에 실배당으로 반영됩니다.
                 2026년 6월 입금은 보기 좋게 7월에 합산해 표시합니다.
@@ -451,6 +456,8 @@
                 const daily = holdings.monthly / 30;
                 const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
                 setText('dm-today', fmt(daily * frac, 4));
+                // 이번 달 1일 0시부터 지금까지 (현재 보유 수량 기준, 월 예상배당을 넘지 않게)
+                setText('dm-mtd', fmt(Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac)), 4));
                 setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
                     + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
             }
