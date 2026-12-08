@@ -432,6 +432,35 @@
                 }
             }
 
+            // 1주당 분배금: 시트 '주당배당금' 탭(gid). 열: 종목코드, 종목명, 배당락일, 지급일, 1주당(원)
+            const DIST_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=1450146281';
+            function fetchDistSheet() {
+                return fetch(DIST_URL, { cache: 'no-store' })
+                    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(text => {
+                        const rows = parseCSV(text);
+                        const head = rows[0].map(h => h.replace(/\s+/g, ''));
+                        const cC = head.indexOf('종목코드'), cN = head.indexOf('종목명'), cE = head.indexOf('배당락일'), cP = head.indexOf('지급일'), cA = head.findIndex(h => h.startsWith('1주당'));
+                        if (cC < 0 || cP < 0 || cA < 0) throw new Error('컬럼을 찾을 수 없습니다.');
+                        const map = new Map();
+                        for (const r of rows.slice(1)) {
+                            const code = (r[cC] || '').trim().toUpperCase(), amt = num(r[cA]);
+                            if (!code || isNaN(ymd(r[cP])) || !(amt > 0)) continue;
+                            if (!map.has(code)) map.set(code, { name: (r[cN] || '').trim(), rows: [] });
+                            map.get(code).rows.push({ ex: (r[cE] || '').trim(), pay: (r[cP] || '').trim(), amt });
+                        }
+                        if (!map.size) throw new Error('분배금 행이 없습니다.');
+                        return map;
+                    });
+            }
+            // data/dist.json(종목 이름·표시 시작일·예비 이력)에 시트 이력을 덮어쓴다. 시트를 못 읽으면 dist.json 그대로
+            function mergeDist(base, sheet) {
+                if (!sheet) return base;
+                const d = base || { etfs: [] };
+                const etfs = d.etfs.map(e => { const m = sheet.get(String(e.code).toUpperCase()); return m ? Object.assign({}, e, { rows: m.rows }) : e; });
+                for (const [code, m] of sheet) if (!etfs.some(e => String(e.code).toUpperCase() === code)) etfs.push({ code, name: m.name, short: m.name, rows: m.rows });
+                return Object.assign({}, d, { etfs });
+            }
             function load() {
                 if (loading) return;
                 loading = true;
@@ -440,9 +469,11 @@
                 const dd = fetch('data/dist.json', { cache: 'no-store' })
                     .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); })
                     .catch(err => { console.error('분배금 이력 오류:', err); return null; });
-                Promise.all([rc, hd, dd])
-                    .then(([r, h, d]) => {
-                        if (d && Array.isArray(d.etfs)) dist = d;
+                const ds = fetchDistSheet().catch(err => { console.error('분배금 시트 오류:', err); return null; });
+                Promise.all([rc, hd, dd, ds])
+                    .then(([r, h, d, sh]) => {
+                        const merged = mergeDist(d && Array.isArray(d.etfs) ? d : null, sh);
+                        if (merged && merged.etfs.length) dist = merged;
                         renderDist();
                         if (h) holdings = h;                // 이번에 못 읽으면 직전에 읽은 값을 유지
                         stale = !h;
