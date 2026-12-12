@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261212b">
+    <link rel="stylesheet" href="style.css?v=20261212c">
 </head>
 <body>
 
@@ -264,6 +264,8 @@
             <p class="dm-foot" id="dm-rc-msg" hidden>수령 내역을 불러오지 못했습니다.</p>
             <div class="dm-chart"><canvas id="dm-chart-m" aria-label="월별 월초·월중 배당 합계 차트" role="img"></canvas></div>
             <p class="dm-foot" id="dm-chart-msg" hidden>차트를 불러오지 못했습니다.</p>
+            <p class="dm-goal-head" style="margin-top:22px">월초·월중 월평균 비중 (원)</p>
+            <div class="dm-chart dm-chart-pie"><canvas id="dm-chart-p" aria-label="월초·월중 월평균 배당 비중 파이 차트" role="img"></canvas></div>
             <p class="dm-goal-head" style="margin-top:22px">종목별 수령 합계 (원)</p>
             <div class="dm-chart dm-chart-sm"><canvas id="dm-chart-r" aria-label="종목별 수령 합계 차트" role="img"></canvas></div>
 
@@ -686,6 +688,26 @@
                             }]
                         }));
                     };
+                    if (m) {
+                        const avg = a => { const v = a.filter(x => x > 0); return v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0; };
+                        const ae = avg(m.early), am = avg(m.mid), tot = ae + am;
+                        if (tot > 0) charts.push(new Chart($('dm-chart-p'), {
+                            type: 'pie',
+                            data: { labels: ['월초 평균', '월중 평균'], datasets: [{ data: [ae, am], backgroundColor: [INK, '#8a6a3f'], borderColor: '#fff', borderWidth: 2 }] },
+                            options: {
+                                responsive: true, maintainAspectRatio: false, animation: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom', labels: {
+                                            color: INK_SOFT, font: { size: 14 }, boxWidth: 14,
+                                            generateLabels: ch => ch.data.labels.map((l, i) => ({ text: l + ' ' + fmt(ch.data.datasets[0].data[i], 0) + '원 (' + fmt(ch.data.datasets[0].data[i] / tot * 100, 1) + '%)', fillStyle: ch.data.datasets[0].backgroundColor[i], strokeStyle: ch.data.datasets[0].backgroundColor[i], index: i }))
+                                        }
+                                    },
+                                    tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' ' + c.label + ' ' + fmt(c.parsed, 0) + '원 (' + fmt(c.parsed / tot * 100, 1) + '%)' } }
+                                }
+                            }
+                        }));
+                    }
                     hbar('dm-chart-c', comp, '#8a6a3f');
                     hbar('dm-chart-r', rec, INK);
                     if (dsr) charts.push(new Chart($('dm-chart-d'), {

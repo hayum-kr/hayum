@@ -470,6 +470,7 @@ main { display: block; }
 .dm-rc-amt { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .dm-chart { position: relative; height: 250px; }
 .dm-chart-sm { height: 190px; }
+.dm-chart-pie { height: 270px; }
 .dm-foot { margin: 24px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.8; }
 .dm-foot[hidden] { display: none; }
 @media (max-width: 720px) {
