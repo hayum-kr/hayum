@@ -337,6 +337,10 @@ main { display: block; }
 .dividend-modal .modal-title { font-size: 14px; }
 .dividend-modal .modal-close-btn { font-size: 34px; padding: 0 4px; }
 .dm-asof { margin: 0 0 16px; font-size: 15px; color: var(--muted); }
+.dm-years { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.dm-years[hidden] { display: none; }
+.dm-year-btn { padding: 8px 16px; font: inherit; font-size: 15px; color: var(--ink-soft); background: transparent; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.dm-year-btn.on { color: #fff; background: var(--ink); border-color: var(--ink); }
 .dm-live {
     display: grid;
     grid-template-columns: 1fr;

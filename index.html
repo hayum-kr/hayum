@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261206a">
+    <link rel="stylesheet" href="style.css?v=20261212a">
 </head>
 <body>
 
@@ -217,6 +217,7 @@
                 <button type="button" class="modal-close-btn" id="dm-close" aria-label="닫기">&times;</button>
             </div>
             <p class="dm-asof" id="dm-asof"></p>
+            <div class="dm-years" id="dm-years" role="group" aria-label="연도 선택"></div>
 
             <h4 class="dm-sub dm-sub-first">A계좌 실시간 배당</h4>
             <div class="dm-live">
@@ -233,7 +234,7 @@
                     <span class="dividend-value"><span id="dm-expected">-</span><em>원</em></span>
                 </div>
                 <div class="dividend-cell">
-                    <span class="dividend-label">실배당 (누적)</span>
+                    <span class="dividend-label" id="dm-actual-l">실배당 (누적)</span>
                     <span class="dividend-value"><span id="dm-actual">-</span><em>원</em></span>
                 </div>
             </div>
@@ -255,6 +256,8 @@
             <dl class="dm-info">
                 <div class="dm-row"><dt>이번 달 수령액</dt><dd id="dm-rc-month">-</dd></div>
                 <div class="dm-row"><dt>최근 입금</dt><dd id="dm-rc-last">-</dd></div>
+                <div class="dm-row"><dt id="dm-rc-sum-l">수령 합계</dt><dd id="dm-rc-sum">-</dd></div>
+                <div class="dm-row"><dt>월 평균 수령액</dt><dd id="dm-rc-avg">-</dd></div>
             </dl>
             <p class="dm-foot" id="dm-rc-msg" hidden>수령 내역을 불러오지 못했습니다.</p>
             <div class="dm-chart"><canvas id="dm-chart-m" aria-label="월별 월초·월중 배당 합계 차트" role="img"></canvas></div>
@@ -330,6 +333,9 @@
             let loading = false;
             const charts = [];
             let receipts = null;                // 마지막으로 읽은 A계좌 수령 내역
+            let yearSel = 'all';               // 연도 선택: 'all' 또는 2026 같은 숫자
+            const yearOf = t => new Date(t).getUTCFullYear();
+            const inYear = t => yearSel === 'all' || yearOf(t) === yearSel;
             let holdings = null;                // 마지막으로 읽은 A계좌 보유 { qty, monthly }: 시트 '투자종목' 탭
             let dist = null;                    // 1주당 분배금 이력 (data/dist.json)
             let stale = false;                 // 이번 새로고침에서 보유 정보를 못 읽었는지
@@ -395,6 +401,39 @@
                 setText(p + '-month', fmt(cur, 0) + '원');
                 setText(p + '-last', dstr(last.t) + ' · ' + fmt(last.amt, 0) + '원');
             }
+            // 선택한 연도의 수령 합계·월 평균과 상단 실배당 칸
+            function renderPeriod() {
+                const sel = (receipts || []).filter(x => inYear(x.t));
+                const total = sel.reduce((t, x) => t + x.amt, 0);
+                setText('dm-actual-l', yearSel === 'all' ? '실배당 (누적)' : yearSel + ' 실배당');
+                setText('dm-actual', fmt(total, 0));
+                setText('dm-rc-sum-l', yearSel === 'all' ? '수령 합계 (전체)' : yearSel + '년 수령 합계');
+                setText('dm-rc-sum', fmt(total, 0) + '원');
+                let avg = '-';
+                if (sel.length) {
+                    const ks = sel.map(x => monthKey(x.t)), n = Math.max(...ks) - Math.min(...ks) + 1;
+                    avg = fmt(total / n, 0) + '원 (' + n + '개월)';
+                }
+                setText('dm-rc-avg', avg);
+                fitKey = '';
+                fitLive();
+            }
+            // 데이터에 있는 연도만큼 선택 버튼을 만든다 (2027년 입금·분배금이 생기면 자동으로 추가)
+            function renderYears() {
+                const ys = new Set();
+                for (const x of receipts || []) ys.add(yearOf(x.t));
+                if (dist) for (const e of dist.etfs) for (const r of payRows(e)) ys.add(yearOf(ymd(r.pay)));
+                const list = [...ys].sort((a, b) => a - b);
+                if (yearSel !== 'all' && !ys.has(yearSel)) yearSel = 'all';
+                const box = $('dm-years'); box.textContent = '';
+                box.hidden = list.length < 1;
+                for (const v of ['all', ...list]) {
+                    const b = mk('button', 'dm-year-btn' + (v === yearSel ? ' on' : ''), v === 'all' ? '전체' : v + '년');
+                    b.type = 'button'; b.setAttribute('aria-pressed', v === yearSel ? 'true' : 'false');
+                    b.addEventListener('click', () => { yearSel = v; renderYears(); renderPeriod(); renderNext(); renderCharts(); });
+                    box.appendChild(b);
+                }
+            }
 
             // 1주당 분배금: 시트 '주당배당금' 탭(gid). 열: 종목코드, 종목명, 배당락일, 지급일, 1주당(원)
             const DIST_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=1450146281';
@@ -442,10 +481,9 @@
                         if (h) holdings = h;                // 이번에 못 읽으면 직전에 읽은 값을 유지
                         stale = !h;
                         if (r) receipts = r;
-                        if (r && r.length) {
-                            renderReceipts(r, 'dm-rc');
-                            setText('dm-actual', fmt(r.reduce((s, x) => s + x.amt, 0), 0));
-                        }
+                        if (r && r.length) renderReceipts(r, 'dm-rc');
+                        renderYears();
+                        if (receipts && receipts.length) renderPeriod();
                         $('dm-rc-msg').hidden = !!(r && r.length);
                         if (isModalOpen()) renderCharts();
                         if (r || h) lastLoaded = new Date();
@@ -533,10 +571,12 @@
                     } else add('다음 배당일 (예상)', '-');
                     add('예상 배당금', fmt(it.qty * it.div, 0) + '원 (' + fmt(it.qty, 0) + '주 × ' + fmt(it.div, 0) + '원)');
                     const pr = e ? payRows(e) : [];
+                    const py = pr.filter(r => inYear(ymd(r.pay)));
                     if (pr.length) {
                         const l = pr[pr.length - 1], pv = pr[pr.length - 2], df = pv ? l.amt - pv.amt : 0;
                         add('최근 분배금', fmt(l.amt, 0) + '원' + (pv ? ' (' + (df > 0 ? '+' : df < 0 ? '−' : '') + fmt(Math.abs(df), 0) + ')' : ''));
                     }
+                    if (py.length) add((yearSel === 'all' ? '전체' : yearSel + '년') + ' 평균 분배금', fmt(py.reduce((t, r) => t + r.amt, 0) / py.length, 1) + '원 (' + py.length + '회)');
                     box.appendChild(dl);
                 }
             }
@@ -555,12 +595,14 @@
                 if (!receipts || !receipts.length) return null;
                 // 입금일이 1~10일이면 월초 배당, 11일 이후면 월중 배당
                 const sums = new Map(), early = new Map();
-                for (const x of receipts) {
+                const sel = receipts.filter(x => inYear(x.t));
+                if (!sel.length) return null;
+                for (const x of sel) {
                     const k = monthKey(x.t);
                     sums.set(k, (sums.get(k) || 0) + x.amt);
                     if (new Date(x.t).getUTCDate() <= 10) early.set(k, (early.get(k) || 0) + x.amt);
                 }
-                let lo = Infinity, hi = monthKey(kstDayStart());
+                let lo = Infinity, hi = (yearSel === 'all' || yearSel === new Date(kstDayStart()).getUTCFullYear()) ? monthKey(kstDayStart()) : -Infinity;
                 for (const k of sums.keys()) { lo = Math.min(lo, k); hi = Math.max(hi, k); }
                 const keys = []; for (let k = lo; k <= hi; k++) keys.push(k);
                 const pad = v => String(v).padStart(2, '0');
@@ -589,7 +631,7 @@
             function distSeries() {
                 if (!dist) return null;
                 const mk2 = t => { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
-                const per = dist.etfs.map(e => new Map(payRows(e).map(r => [mk2(ymd(r.pay)), r.amt])));
+                const per = dist.etfs.map(e => new Map(payRows(e).filter(r => inYear(ymd(r.pay))).map(r => [mk2(ymd(r.pay)), r.amt])));
                 const keys = [...new Set(per.flatMap(m => [...m.keys()]))].sort((a, b) => a - b);
                 if (!keys.length) return null;
                 const pad = v => String(v).padStart(2, '0');
@@ -600,7 +642,7 @@
             }
             function renderCharts() {
                 const m = monthlyTotals(), dsr = distSeries();
-                if (!m && !dsr) return;
+                if (!m && !dsr) { charts.splice(0).forEach(ch => ch.destroy()); return; }
                 loadChartJs().then(() => {
                     $('dm-chart-msg').hidden = true;
                     charts.splice(0).forEach(ch => ch.destroy());
