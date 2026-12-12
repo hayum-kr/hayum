@@ -257,7 +257,7 @@
                 <div class="dm-row"><dt>최근 입금</dt><dd id="dm-rc-last">-</dd></div>
             </dl>
             <p class="dm-foot" id="dm-rc-msg" hidden>수령 내역을 불러오지 못했습니다.</p>
-            <div class="dm-chart"><canvas id="dm-chart-m" aria-label="월별 실제 배당 차트" role="img"></canvas></div>
+            <div class="dm-chart"><canvas id="dm-chart-m" aria-label="월별 월초·월중 배당 합계 차트" role="img"></canvas></div>
             <p class="dm-foot" id="dm-chart-msg" hidden>차트를 불러오지 못했습니다.</p>
 
             <p class="dm-foot">
@@ -553,15 +553,21 @@
             // ===== 월별 실제 배당 차트 =====
             function monthlyTotals() {
                 if (!receipts || !receipts.length) return null;
-                const sums = new Map();
-                for (const x of receipts) sums.set(monthKey(x.t), (sums.get(monthKey(x.t)) || 0) + x.amt);
+                // 입금일이 1~10일이면 월초 배당, 11일 이후면 월중 배당
+                const sums = new Map(), early = new Map();
+                for (const x of receipts) {
+                    const k = monthKey(x.t);
+                    sums.set(k, (sums.get(k) || 0) + x.amt);
+                    if (new Date(x.t).getUTCDate() <= 10) early.set(k, (early.get(k) || 0) + x.amt);
+                }
                 let lo = Infinity, hi = monthKey(kstDayStart());
                 for (const k of sums.keys()) { lo = Math.min(lo, k); hi = Math.max(hi, k); }
                 const keys = []; for (let k = lo; k <= hi; k++) keys.push(k);
                 const pad = v => String(v).padStart(2, '0');
                 return {
                     labels: keys.map(k => pad(Math.floor(k / 12) % 100) + '.' + pad(k % 12 + 1)),
-                    values: keys.map(k => sums.get(k) || 0)
+                    early: keys.map(k => early.get(k) || 0),
+                    mid: keys.map(k => (sums.get(k) || 0) - (early.get(k) || 0))
                 };
             }
             function loadChartJs() {
@@ -622,18 +628,21 @@
                         type: 'bar',
                         data: {
                             labels: m.labels.slice().reverse(),                 // 최근 달이 왼쪽
-                            datasets: [{ label: '실제 배당', data: m.values.slice().reverse(), backgroundColor: INK }]
+                            datasets: [
+                                { label: '월초 배당 합', data: m.early.slice().reverse(), backgroundColor: INK },
+                                { label: '월중 배당 합', data: m.mid.slice().reverse(), backgroundColor: '#8a6a3f' }
+                            ]
                         },
                         options: {
                             responsive: true, maintainAspectRatio: false, animation: false,
                             interaction: { mode: 'index', intersect: false },
                             plugins: {
-                                legend: { display: false },
-                                tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' ' + fmt(c.parsed.y, 0) + '원' } }
+                                legend: { display: true, labels: { boxWidth: 14, color: INK_SOFT, font: { size: 14 } } },
+                                tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' ' + c.dataset.label + ' ' + fmt(c.parsed.y, 0) + '원', footer: cs => '합계 ' + fmt(cs.reduce((t, c) => t + c.parsed.y, 0), 0) + '원' } }
                             },
                             scales: {
-                                x: { ticks: { maxRotation: 0, color: INK_SOFT, font: { size: 14 } }, grid: { display: false } },
-                                y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
+                                x: { stacked: true, ticks: { maxRotation: 0, color: INK_SOFT, font: { size: 14 } }, grid: { display: false } },
+                                y: { stacked: true, beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
                             }
                         }
                     }));
