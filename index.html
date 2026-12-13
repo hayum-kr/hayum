@@ -269,9 +269,9 @@
             <p class="dm-goal-head" style="margin-top:22px">종목별 수령 합계 (원)</p>
             <div class="dm-chart dm-chart-sm"><canvas id="dm-chart-r" aria-label="종목별 수령 합계 차트" role="img"></canvas></div>
 
-            <h4 class="dm-sub">향후 1년 예상 배당금</h4>
+            <h4 class="dm-sub">연 700만원 목표까지 예상 배당금</h4>
             <p class="dm-goal-head" id="dm-fc-sum">월 합계 (원)</p>
-            <div class="dm-chart"><canvas id="dm-chart-f" aria-label="향후 1년 월별 예상 배당금 차트" role="img"></canvas></div>
+            <div class="dm-chart"><canvas id="dm-chart-f" aria-label="연 700만원 목표 도달까지의 월별 예상 배당금 차트" role="img"></canvas></div>
             <p class="dm-foot" id="dm-fc-note"></p>
 
             <p class="dm-foot">
@@ -570,6 +570,7 @@
             // 향후 12개월 월별 예상 배당 합계: 현재 수량·1주당 분배금·가격을 유지하고,
             // 월초 배당은 SOL 코리아고배당(0105E0)에, 월중 배당은 PLUS 고배당주(161510)에 전액 재투자한다고 가정 (세금·수수료 제외)
             const RE_EARLY = '0105E0', RE_MID = '161510';
+            const GOAL_YEAR = 7000000;            // 단기 목표: 연 배당 700만원 (월 환산 GOAL_YEAR / 12)
             function forecast() {
                 if (!holdings || !holdings.items || !dist) return null;
                 const qty = new Map(holdings.items.map(it => [it.code, it.qty]));
@@ -581,22 +582,28 @@
                     const d = new Date(t), kind = it.kind || (d.getUTCDate() <= 10 ? '월초' : '월중');
                     const m0 = d.getUTCFullYear() * 12 + d.getUTCMonth();
                     first = Math.min(first, m0);
-                    for (let i = 0; i < 14; i++) evs.push({ m: m0 + i, early: kind === '월초', it });
+                    for (let i = 0; i < 122; i++) evs.push({ m: m0 + i, early: kind === '월초', it });
                 }
                 if (!isFinite(first)) return null;
                 evs.sort((a, b) => a.m - b.m || (b.early - a.early));
                 const px = code => { const it = holdings.items.find(x => x.code === code); return it ? it.px : 0; };
-                const sums = new Array(12).fill(0);
+                const sums = new Array(120).fill(0);
                 let cash = 0;
                 for (const ev of evs) {
-                    const i = ev.m - first; if (i < 0 || i > 11) continue;
+                    const i = ev.m - first; if (i < 0 || i > 119) continue;
                     const amt = qty.get(ev.it.code) * ev.it.div;
                     sums[i] += amt; cash += amt;
                     const tgt = ev.early ? RE_EARLY : RE_MID, p = px(tgt);
                     if (p > 0 && qty.has(tgt)) { const n = Math.floor(cash / p); qty.set(tgt, qty.get(tgt) + n); cash -= n * p; }
                 }
                 const pad = v => String(v).padStart(2, '0');
-                return { full: sums.map((_, i) => pad(Math.floor((first + i) / 12) % 100) + '.' + pad((first + i) % 12 + 1)), labels: sums.map((_, i) => ((first + i) % 12 + 1) + '월'), vals: sums, total: sums.reduce((a, b) => a + b, 0) };
+                // 월 합계 × 12가 연 목표(700만원)에 가장 가까운 달까지만 표시 (첫 달은 일부 입금만 남아 제외). 못 미치면 10년 전체
+                let end = 119, best = Infinity;
+                for (let i = 1; i < 120; i++) { const df = Math.abs(sums[i] * 12 - GOAL_YEAR); if (df < best) { best = df; end = i; } }
+                if (sums[119] * 12 < GOAL_YEAR) end = 119;
+                end = Math.max(end, 2);
+                const v = sums.slice(0, end + 1), lab = i => pad(Math.floor((first + i) / 12) % 100) + '.' + pad((first + i) % 12 + 1);
+                return { full: v.map((_, i) => lab(i)), labels: v.map((_, i) => v.length > 14 ? (((first + i) % 12 === 0 || i === 0) ? lab(i) : '') : ((first + i) % 12 + 1) + '월'), vals: v, endLabel: lab(end), endVal: v[end], reached: v[end] * 12 >= GOAL_YEAR * 0.97 };
             }
             function renderNext() {
                 const box = $('dm-next'); box.textContent = '';
@@ -693,7 +700,7 @@
                 const byName = new Map();
                 for (const x of receipts || []) if (inYear(x.t)) { const n = x.name.replace(/^KODEX\s*/, '').replace(/\s*액티브$/, '') || '기타'; byName.set(n, (byName.get(n) || 0) + x.amt); }
                 const fc = forecast();
-                if (fc) { setText('dm-fc-sum', '월 합계 (원) · 12개월 합계 ' + fmt(fc.total, 0) + '원 · 월 평균 ' + fmt(fc.total / 12, 0) + '원'); setText('dm-fc-note', '현재 수량·1주당 분배금·가격을 그대로 유지하고, 월초 배당은 SOL 코리아고배당에, 월중 배당은 PLUS 고배당주에 전액 재투자한다고 가정한 값입니다. 세금·수수료는 뺐고, 커버드콜 분배금이 내려가면 실제는 이보다 적을 수 있습니다.'); }
+                if (fc) { setText('dm-fc-sum', fc.reached ? '20' + fc.endLabel + ' 월 ' + fmt(fc.endVal, 0) + '원 (연 환산 ' + fmt(fc.endVal * 12, 0) + '원) — 연 700만원 목표 도달 예상' : '10년 안에는 월 배당이 연 700만원 수준에 못 미칩니다'); setText('dm-fc-note', '점선은 연 700만원 목표의 월 환산액(' + fmt(GOAL_YEAR / 12, 0) + '원)입니다. 현재 수량·1주당 분배금·가격을 그대로 유지하고, 월초 배당은 SOL 코리아고배당에, 월중 배당은 PLUS 고배당주에 전액 재투자한다고 가정한 값입니다. 세금·수수료는 뺐고, 커버드콜 분배금이 내려가면 도달 시점이 늦어집니다.'); }
                 const rec = byName.size ? [...byName].map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val) : null;
                 if (!m && !dsr && !comp && !rec && !fc) { charts.splice(0).forEach(ch => ch.destroy()); return; }
                 loadChartJs().then(() => {
@@ -753,10 +760,10 @@
                     hbar('dm-chart-c', comp, '#8a6a3f');
                     if (fc) charts.push(new Chart($('dm-chart-f'), {
                         type: 'bar',
-                        data: { labels: fc.labels, datasets: [{ label: '예상 배당', data: fc.vals, backgroundColor: '#8a6a3f' }] },
+                        data: { labels: fc.labels, datasets: [{ label: '예상 배당', data: fc.vals, backgroundColor: '#8a6a3f', order: 2 }, { type: 'line', label: '연 700만원 목표(월 환산)', data: fc.vals.map(() => GOAL_YEAR / 12), borderColor: '#16130f', borderDash: [6, 5], borderWidth: 2, pointRadius: 0, order: 1 }] },
                         options: {
                             responsive: true, maintainAspectRatio: false, animation: false,
-                            plugins: { legend: { display: false }, tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { title: cs => '20' + fc.full[cs[0].dataIndex], label: c => ' ' + fmt(c.parsed.y, 0) + '원' } } },
+                            plugins: { legend: { display: false }, tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { title: cs => '20' + fc.full[cs[0].dataIndex], label: c => ' ' + c.dataset.label + ' ' + fmt(c.parsed.y, 0) + '원' } } },
                             scales: {
                                 x: { ticks: { maxRotation: 0, autoSkip: false, color: INK_SOFT, font: { size: 13 } }, grid: { display: false } },
                                 y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
