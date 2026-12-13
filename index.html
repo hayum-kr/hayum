@@ -545,9 +545,13 @@
 
             // 종목별 다음 지급 예상일(직전 지급일의 '일'을 다음 달에 적용, 주말이면 다음 월요일)과 예상 배당금
             function nextPay(e) {
-                const rows = e.rows.filter(r => !isNaN(ymd(r.pay))).sort((a, b) => ymd(a.pay) - ymd(b.pay));
-                if (!rows.length) return null;
-                const l = new Date(ymd(rows[rows.length - 1].pay)), today = kstDayStart();
+                // 기준일: 실제로 받은 마지막 입금일. 받은 내역이 없으면 오늘까지 지급된 마지막 분배금 지급일
+                const today = kstDayStart(), key = n => String(n || '').replace(/\s+/g, '');
+                let base = NaN;
+                for (const x of receipts || []) if (key(x.name) === key(e.name) && !(x.t <= base)) base = x.t;
+                if (isNaN(base)) for (const r of e.rows) { const t = ymd(r.pay); if (!isNaN(t) && t <= today && !(t <= base)) base = t; }
+                if (isNaN(base)) return null;
+                const l = new Date(base);
                 let y = l.getUTCFullYear(), m = l.getUTCMonth();
                 for (let i = 0; i < 24; i++) {
                     m++; if (m > 11) { m = 0; y++; }
