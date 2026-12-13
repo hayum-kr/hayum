@@ -269,6 +269,11 @@
             <p class="dm-goal-head" style="margin-top:22px">종목별 수령 합계 (원)</p>
             <div class="dm-chart dm-chart-sm"><canvas id="dm-chart-r" aria-label="종목별 수령 합계 차트" role="img"></canvas></div>
 
+            <h4 class="dm-sub">향후 1년 예상 배당금</h4>
+            <p class="dm-goal-head" id="dm-fc-sum">월 합계 (원)</p>
+            <div class="dm-chart"><canvas id="dm-chart-f" aria-label="향후 1년 월별 예상 배당금 차트" role="img"></canvas></div>
+            <p class="dm-foot" id="dm-fc-note"></p>
+
             <p class="dm-foot">
                 예상 배당금은 보유 수량 × 시트의 1주당 분배금이고, "이번 달 누적"과 일·초 단위 숫자는 이를 30일·24시간에 균등하게 나눈 환산값입니다.
                 다음 배당일은 직전 지급일 패턴으로 추정한 날짜(주말이면 다음 월요일)입니다.
@@ -383,7 +388,7 @@
             // BEGIN-HOLDINGS
             function parseHoldings(rows) {
                 const head = rows[0].map(h => h.replace(/\s+/g, ''));
-                const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV');
+                const cAcc = head.indexOf('계좌'), cCode = head.indexOf('코드'), cQ = head.indexOf('수량'), cDiv = head.indexOf('DIV'), cPx = head.indexOf('가격'), cKind = head.indexOf('배당일');
                 if (cAcc < 0 || cCode < 0 || cQ < 0 || cDiv < 0) throw new Error('컬럼을 찾을 수 없습니다.');
                 let qty = 0, monthly = 0, n = 0; const items = [];
                 for (const r of rows.slice(1)) {
@@ -392,7 +397,7 @@
                     // 보유 중인데 DIV가 없으면 합계가 작게 나오므로 이번 값은 쓰지 않는다. 수량 0은 정상(매도)
                     if (q > 0 && d <= 0) throw new Error('DIV가 비어 있는 보유 종목이 있습니다.');
                     qty += q; monthly += q * d; n++;
-                    if (q > 0) items.push({ code: (r[cCode] || '').trim().toUpperCase(), qty: q, div: d });
+                    if (q > 0) items.push({ code: (r[cCode] || '').trim().toUpperCase(), qty: q, div: d, px: cPx < 0 ? 0 : num(r[cPx]), kind: cKind < 0 ? '' : (r[cKind] || '').trim() });
                 }
                 if (!n) throw new Error('보유 행이 없습니다.');
                 return { qty, monthly, items };
@@ -562,6 +567,37 @@
                 }
                 return null;
             }
+            // 향후 12개월 월별 예상 배당 합계: 현재 수량·1주당 분배금·가격을 유지하고,
+            // 월초 배당은 SOL 코리아고배당(0105E0)에, 월중 배당은 PLUS 고배당주(161510)에 전액 재투자한다고 가정 (세금·수수료 제외)
+            const RE_EARLY = '0105E0', RE_MID = '161510';
+            function forecast() {
+                if (!holdings || !holdings.items || !dist) return null;
+                const qty = new Map(holdings.items.map(it => [it.code, it.qty]));
+                const evs = [];
+                let first = Infinity;
+                for (const it of holdings.items) {
+                    const e = dist.etfs.find(x => String(x.code).toUpperCase() === it.code), t = e ? nextPay(e) : null;
+                    if (t == null) continue;
+                    const d = new Date(t), kind = it.kind || (d.getUTCDate() <= 10 ? '월초' : '월중');
+                    const m0 = d.getUTCFullYear() * 12 + d.getUTCMonth();
+                    first = Math.min(first, m0);
+                    for (let i = 0; i < 14; i++) evs.push({ m: m0 + i, early: kind === '월초', it });
+                }
+                if (!isFinite(first)) return null;
+                evs.sort((a, b) => a.m - b.m || (b.early - a.early));
+                const px = code => { const it = holdings.items.find(x => x.code === code); return it ? it.px : 0; };
+                const sums = new Array(12).fill(0);
+                let cash = 0;
+                for (const ev of evs) {
+                    const i = ev.m - first; if (i < 0 || i > 11) continue;
+                    const amt = qty.get(ev.it.code) * ev.it.div;
+                    sums[i] += amt; cash += amt;
+                    const tgt = ev.early ? RE_EARLY : RE_MID, p = px(tgt);
+                    if (p > 0 && qty.has(tgt)) { const n = Math.floor(cash / p); qty.set(tgt, qty.get(tgt) + n); cash -= n * p; }
+                }
+                const pad = v => String(v).padStart(2, '0');
+                return { full: sums.map((_, i) => pad(Math.floor((first + i) / 12) % 100) + '.' + pad((first + i) % 12 + 1)), labels: sums.map((_, i) => ((first + i) % 12 + 1) + '월'), vals: sums, total: sums.reduce((a, b) => a + b, 0) };
+            }
             function renderNext() {
                 const box = $('dm-next'); box.textContent = '';
                 if (!holdings || !holdings.items) return;
@@ -656,8 +692,10 @@
                 const comp = holdings && holdings.items && holdings.items.length ? holdings.items.map(it => ({ label: shortOf(it.code), val: it.qty * it.div, note: fmt(it.qty, 0) + '주 × ' + fmt(it.div, 0) + '원' })).sort((a, b) => b.val - a.val) : null;
                 const byName = new Map();
                 for (const x of receipts || []) if (inYear(x.t)) { const n = x.name.replace(/^KODEX\s*/, '').replace(/\s*액티브$/, '') || '기타'; byName.set(n, (byName.get(n) || 0) + x.amt); }
+                const fc = forecast();
+                if (fc) { setText('dm-fc-sum', '월 합계 (원) · 12개월 합계 ' + fmt(fc.total, 0) + '원 · 월 평균 ' + fmt(fc.total / 12, 0) + '원'); setText('dm-fc-note', '현재 수량·1주당 분배금·가격을 그대로 유지하고, 월초 배당은 SOL 코리아고배당에, 월중 배당은 PLUS 고배당주에 전액 재투자한다고 가정한 값입니다. 세금·수수료는 뺐고, 커버드콜 분배금이 내려가면 실제는 이보다 적을 수 있습니다.'); }
                 const rec = byName.size ? [...byName].map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val) : null;
-                if (!m && !dsr && !comp && !rec) { charts.splice(0).forEach(ch => ch.destroy()); return; }
+                if (!m && !dsr && !comp && !rec && !fc) { charts.splice(0).forEach(ch => ch.destroy()); return; }
                 loadChartJs().then(() => {
                     $('dm-chart-msg').hidden = true;
                     charts.splice(0).forEach(ch => ch.destroy());
@@ -713,6 +751,18 @@
                         }));
                     }
                     hbar('dm-chart-c', comp, '#8a6a3f');
+                    if (fc) charts.push(new Chart($('dm-chart-f'), {
+                        type: 'bar',
+                        data: { labels: fc.labels, datasets: [{ label: '예상 배당', data: fc.vals, backgroundColor: '#8a6a3f' }] },
+                        options: {
+                            responsive: true, maintainAspectRatio: false, animation: false,
+                            plugins: { legend: { display: false }, tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { title: cs => '20' + fc.full[cs[0].dataIndex], label: c => ' ' + fmt(c.parsed.y, 0) + '원' } } },
+                            scales: {
+                                x: { ticks: { maxRotation: 0, autoSkip: false, color: INK_SOFT, font: { size: 13 } }, grid: { display: false } },
+                                y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: INK_SOFT, font: { size: 14 }, callback: v => v.toLocaleString('ko-KR') }, grid: { color: LINE }, afterFit: sc => { sc.width = 70; } }
+                            }
+                        }
+                    }));
                     hbar('dm-chart-r', rec, INK);
                     if (dsr) charts.push(new Chart($('dm-chart-d'), {
                         type: 'line',
