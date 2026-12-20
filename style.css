@@ -463,6 +463,8 @@ main { display: block; }
 .dm-tax th, .dm-tax td { padding: 10px 6px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .dm-tax tr:first-child th { white-space: normal; line-height: 1.3; border-top: none; color: var(--ink-soft); font-weight: 600; }
 .dm-tax th:first-child { text-align: left; color: var(--ink-soft); font-weight: 400; padding-left: 0; }
+.dm-tax-d th, .dm-tax-d td { font-size: 13px; color: var(--muted); padding-top: 6px; padding-bottom: 6px; border-top: none; }
+.dm-tax-d th:first-child { padding-left: 14px; }
 .dm-tax-b th, .dm-tax-b td { font-weight: 700; color: var(--ink); }
 .dm-rc-months { margin: 16px 0 6px; display: grid; gap: 8px; }
 .dm-rc-m { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 10px; font-size: 16px; }

@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261221a">
+    <link rel="stylesheet" href="style.css?v=20261221b">
 </head>
 <body>
 
@@ -390,9 +390,9 @@
                     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
                     .then(text => {
                         const rows = parseCSV(text), head = rows[0].map(h => h.replace(/\s+/g, ''));
-                        const cD = head.indexOf('비용일자'), cA = head.indexOf('비용');
+                        const cD = head.indexOf('비용일자'), cA = head.indexOf('비용'), cN = head.indexOf('비용명');
                         if (cD < 0 || cA < 0) throw new Error('비용 컬럼을 찾을 수 없습니다.');
-                        return rows.slice(1).map(r => ({ t: ymd(r[cD]), amt: num(r[cA]) })).filter(x => !isNaN(x.t) && x.amt > 0);
+                        return rows.slice(1).map(r => ({ t: ymd(r[cD]), name: cN < 0 ? '기타' : (r[cN] || '').trim() || '기타', amt: num(r[cA]) })).filter(x => !isNaN(x.t) && x.amt > 0);
                     });
             }
             // A계좌 보유 현황: 시트 '투자종목' 탭(gid). 월 예상 배당 = 수량 × DIV(1주당 월 분배금)의 합
@@ -701,6 +701,12 @@
                 const rows = [['수익 (배당)', y => rev.get(y) || 0], ['비용', costOf], ['순이익', y => (rev.get(y) || 0) - costOf(y)],
                     ['예상 세금 (' + Math.round(TAX_RATE * 100) + '%)', y => Math.max(0, (rev.get(y) || 0) - costOf(y)) * TAX_RATE],
                     ['세후 순이익', y => (rev.get(y) || 0) - costOf(y) - Math.max(0, (rev.get(y) || 0) - costOf(y)) * TAX_RATE]];
+                // 비용 상세: 항목별 연도 합계 (합계가 큰 순서), 아직 입력되지 않은 달은 '예상분'으로 따로 표시
+                const byName = new Map();
+                for (const c of costs) { const y = new Date(c.t).getUTCFullYear(); if (!byName.has(c.name)) byName.set(c.name, new Map()); add(byName.get(c.name), y, c.amt); }
+                const detail = [...byName.entries()].map(([n, m]) => [n, y => m.get(y) || 0, [...m.values()].reduce((t, v) => t + v, 0)]).sort((a, b) => b[2] - a[2]);
+                const projOf = y => Math.max(0, costOf(y) - (cost.get(y) || 0));
+                if (years.some(y => projOf(y) > 0.5)) detail.push(['앞으로 예상분', projOf, 0]);
                 const hr = mk('tr'); hr.appendChild(mk('th'));
                 for (const y of years) hr.appendChild(mk('th', null, y + (y >= nowY ? ' (예상)' : '')));
                 tb.appendChild(hr);
@@ -708,6 +714,11 @@
                     const tr = mk('tr', i === 2 || i === 4 ? 'dm-tax-b' : ''); tr.appendChild(mk('th', null, name));
                     for (const y of years) tr.appendChild(mk('td', null, fmt(Math.round(f(y)), 0)));
                     tb.appendChild(tr);
+                    if (i === 1) for (const [dn, df] of detail) {
+                        const dr = mk('tr', 'dm-tax-d'); dr.appendChild(mk('th', null, dn));
+                        for (const y of years) dr.appendChild(mk('td', null, df(y) ? fmt(Math.round(df(y)), 0) : '-'));
+                        tb.appendChild(dr);
+                    }
                 });
                 note.textContent = '단위는 원입니다. 수익은 배당내역 탭의 실제 입금액에 앞으로 받을 예상 배당(위 차트와 같은 재투자 가정)을 더한 값이고, 비용은 비용내역 탭의 합계입니다. 비용이 아직 입력되지 않은 달과 다음 해부터는 최근 3개월 월평균(' + fmt(Math.round(avg), 0) + '원)이 계속된다고 가정했습니다. 예상 세금은 순이익에 ' + Math.round(TAX_RATE * 100) + '%를 곱한 값(법인세·지방소득세 가정, 결손이면 0)이고, 배당 원천징수 환급·결손금 이월·세무조정은 반영하지 않았습니다. 2026년은 법인을 시작한 6월부터입니다.';
             }
