@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261212c">
+    <link rel="stylesheet" href="style.css?v=20261221a">
 </head>
 <body>
 
@@ -274,6 +274,10 @@
             <div class="dm-chart"><canvas id="dm-chart-f" aria-label="연 목표 도달까지의 월별 예상 배당금 차트" role="img"></canvas></div>
             <p class="dm-foot" id="dm-fc-note"></p>
 
+            <h4 class="dm-sub">연도별 손익과 예상 세금</h4>
+            <div class="dm-tax-wrap"><table class="dm-tax" id="dm-tax"></table></div>
+            <p class="dm-foot" id="dm-tax-note"></p>
+
             <p class="dm-foot">
                 예상 배당금은 보유 수량 × 시트의 1주당 분배금이고, "이번 달 누적"과 일·초 단위 숫자는 이를 30일·24시간에 균등하게 나눈 환산값입니다.
                 다음 배당일은 직전 지급일 패턴으로 추정한 날짜(주말이면 다음 월요일)입니다.
@@ -344,6 +348,7 @@
             let loading = false;
             const charts = [];
             let receipts = null;                // 마지막으로 읽은 A계좌 수령 내역
+            let costs = null;                   // 마지막으로 읽은 법인 비용 내역 [{t, amt}]: 시트 '비용내역' 탭
             let yearSel = 'all';               // 연도 선택: 'all' 또는 2026 같은 숫자
             const yearOf = t => new Date(t).getUTCFullYear();
             const inYear = t => yearSel === 'all' || yearOf(t) === yearSel;
@@ -376,6 +381,18 @@
                             .filter(x => !isNaN(x.t) && x.amt > 0)
                             .sort((a, b) => a.t - b.t);
                         return all.filter(x => x.acc === 'A계좌' || x.acc === '');
+                    });
+            }
+            // 법인 비용: 시트 '비용내역' 탭(gid). 열 이름 '비용일자', '비용'(첫 번째 '비용' 열)로 찾는다
+            const COST_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=145530704';
+            function fetchCosts() {
+                return fetch(COST_URL, { cache: 'no-store' })
+                    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+                    .then(text => {
+                        const rows = parseCSV(text), head = rows[0].map(h => h.replace(/\s+/g, ''));
+                        const cD = head.indexOf('비용일자'), cA = head.indexOf('비용');
+                        if (cD < 0 || cA < 0) throw new Error('비용 컬럼을 찾을 수 없습니다.');
+                        return rows.slice(1).map(r => ({ t: ymd(r[cD]), amt: num(r[cA]) })).filter(x => !isNaN(x.t) && x.amt > 0);
                     });
             }
             // A계좌 보유 현황: 시트 '투자종목' 탭(gid). 월 예상 배당 = 수량 × DIV(1주당 월 분배금)의 합
@@ -441,7 +458,7 @@
                 for (const v of ['all', ...list]) {
                     const b = mk('button', 'dm-year-btn' + (v === yearSel ? ' on' : ''), v === 'all' ? '전체' : v + '년');
                     b.type = 'button'; b.setAttribute('aria-pressed', v === yearSel ? 'true' : 'false');
-                    b.addEventListener('click', () => { yearSel = v; renderYears(); renderPeriod(); renderNext(); renderCharts(); });
+                    b.addEventListener('click', () => { yearSel = v; renderYears(); renderPeriod(); renderNext(); renderTax(); renderCharts(); });
                     box.appendChild(b);
                 }
             }
@@ -484,8 +501,10 @@
                     .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); })
                     .catch(err => { console.error('분배금 이력 오류:', err); return null; });
                 const ds = fetchDistSheet().catch(err => { console.error('분배금 시트 오류:', err); return null; });
-                Promise.all([rc, hd, dd, ds])
-                    .then(([r, h, d, sh]) => {
+                const cs = fetchCosts().catch(err => { console.error('비용 내역 오류:', err); return null; });
+                Promise.all([rc, hd, dd, ds, cs])
+                    .then(([r, h, d, sh, c]) => {
+                        if (c) costs = c;
                         const merged = mergeDist(d && Array.isArray(d.etfs) ? d : null, sh);
                         if (merged && merged.etfs.length) dist = merged;
                         renderDist();
@@ -500,6 +519,7 @@
                         if (r || h) lastLoaded = new Date();
                         else if (!lastLoaded) setText('dm-asof', '데이터를 불러오지 못했습니다');
                         fillInfo();
+                        renderTax();
                         tick();
                     })
                     .catch(err => console.error('배당 데이터 오류:', err))
@@ -610,7 +630,7 @@
                 const startK = 2026 * 12 + 6, lastK = first + end, ks = [];
                 for (let k = startK; k <= lastK; k++) ks.push(k);
                 return {
-                    full: ks.map(lab),
+                    full: ks.map(lab), keys: ks,
                     labels: ks.map(k => k % 12 === 0 ? String(Math.floor(k / 12)) : ''),
                     act: ks.map(k => act.get(k) || 0),
                     vals: ks.map(k => k >= first ? v[k - first] : 0),
@@ -653,6 +673,43 @@
                 setText('dm-expected', fmt(holdings.monthly, 0));
                 setText('dm-qty', fmt(holdings.qty, 0) + '주');
                 setText('dm-year', fmt(holdings.monthly * 12, 0) + '원');
+            }
+
+            // ===== 연도별 손익과 예상 세금 =====
+            // 수익 = 실제 배당 입금 + 앞으로 예상 배당(재투자 가정), 비용 = 비용내역 탭 (아직 없는 달은 최근 3개월 월평균)
+            // 예상 세금 = 순이익 × 11% (법인세·지방소득세 가정, 결손이면 0)
+            const TAX_RATE = 0.11;
+            function renderTax() {
+                const tb = $('dm-tax'), note = $('dm-tax-note'); tb.textContent = '';
+                const fc = forecast();
+                if (!receipts || !costs || !fc) { note.textContent = '수령·비용 내역이나 보유 정보를 불러오지 못했습니다.'; return; }
+                const rev = new Map(), cost = new Map(), cm = new Map();
+                const add = (m, y, v) => m.set(y, (m.get(y) || 0) + v);
+                fc.keys.forEach((k, i) => add(rev, Math.floor(k / 12), fc.act[i] + fc.vals[i]));
+                const mCount = new Map(); for (const k of fc.keys) add(mCount, Math.floor(k / 12), 1);
+                for (const c of costs) {
+                    const d = new Date(c.t), y = d.getUTCFullYear(), mkey = y * 12 + d.getUTCMonth();
+                    add(cost, y, c.amt); add(cm, mkey, c.amt);
+                }
+                const ms = [...cm.keys()].sort((a, b) => a - b), last3 = ms.slice(-3);
+                const avg = last3.length ? last3.reduce((t, k) => t + cm.get(k), 0) / last3.length : 0;
+                const lastK = ms[ms.length - 1], lastY = Math.floor(lastK / 12), lastM = lastK % 12;
+                const nowY = new Date(kstDayStart()).getUTCFullYear();
+                const years = [...rev.keys()].filter(y => mCount.get(y) === 12 || y <= nowY).filter(y => y <= nowY + 2).filter(y => yearSel === 'all' || y === yearSel).sort((a, b) => a - b);
+                if (!years.length) { note.textContent = yearSel + '년은 아직 예상 손익 표에 없습니다 (올해부터 2년 뒤까지 표시).'; return; }
+                const costOf = y => y < lastY ? (cost.get(y) || 0) : y === lastY ? (cost.get(y) || 0) + avg * (11 - lastM) : avg * 12;
+                const rows = [['수익 (배당)', y => rev.get(y) || 0], ['비용', costOf], ['순이익', y => (rev.get(y) || 0) - costOf(y)],
+                    ['예상 세금 (' + Math.round(TAX_RATE * 100) + '%)', y => Math.max(0, (rev.get(y) || 0) - costOf(y)) * TAX_RATE],
+                    ['세후 순이익', y => (rev.get(y) || 0) - costOf(y) - Math.max(0, (rev.get(y) || 0) - costOf(y)) * TAX_RATE]];
+                const hr = mk('tr'); hr.appendChild(mk('th'));
+                for (const y of years) hr.appendChild(mk('th', null, y + (y >= nowY ? ' (예상)' : '')));
+                tb.appendChild(hr);
+                rows.forEach(([name, f], i) => {
+                    const tr = mk('tr', i === 2 || i === 4 ? 'dm-tax-b' : ''); tr.appendChild(mk('th', null, name));
+                    for (const y of years) tr.appendChild(mk('td', null, fmt(Math.round(f(y)), 0)));
+                    tb.appendChild(tr);
+                });
+                note.textContent = '단위는 원입니다. 수익은 배당내역 탭의 실제 입금액에 앞으로 받을 예상 배당(위 차트와 같은 재투자 가정)을 더한 값이고, 비용은 비용내역 탭의 합계입니다. 비용이 아직 입력되지 않은 달과 다음 해부터는 최근 3개월 월평균(' + fmt(Math.round(avg), 0) + '원)이 계속된다고 가정했습니다. 예상 세금은 순이익에 ' + Math.round(TAX_RATE * 100) + '%를 곱한 값(법인세·지방소득세 가정, 결손이면 0)이고, 배당 원천징수 환급·결손금 이월·세무조정은 반영하지 않았습니다. 2026년은 법인을 시작한 6월부터입니다.';
             }
 
             // ===== 월별 실제 배당 차트 =====
