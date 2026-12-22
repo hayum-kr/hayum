@@ -458,6 +458,15 @@ main { display: block; }
 .dm-row:first-child { border-top: none; }
 .dm-row dt { color: var(--ink-soft); }
 .dm-row dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dm-fold { border-top: 1px solid var(--line); }
+.dm-fold:first-child { border-top: none; }
+.dm-fold summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; font-size: 16px; color: var(--ink-soft); }
+.dm-fold summary::-webkit-details-marker { display: none; }
+.dm-fold summary b { color: var(--ink); font-weight: 700; }
+.dm-fold summary::after { content: '+'; margin-left: 4px; font-size: 20px; line-height: 1; color: var(--muted); }
+.dm-fold[open] summary::after { content: '\2212'; }
+.dm-fold summary span { margin-left: auto; font-size: 14.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dm-fold .dm-info { padding-bottom: 10px; }
 .dm-tax-wrap { overflow-x: auto; }
 .dm-tax { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .dm-tax th, .dm-tax td { padding: 10px 6px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }

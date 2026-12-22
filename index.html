@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261221b">
+    <link rel="stylesheet" href="style.css?v=20261222a">
 </head>
 <body>
 
@@ -637,6 +637,7 @@
                     endLabel: lab(lastK), endVal: v[end], reached: v[end] * 12 >= GOAL_YEAR * 0.97
                 };
             }
+            const nextOpen = new Set();          // 펼쳐 둔 종목 코드
             function renderNext() {
                 const box = $('dm-next'); box.textContent = '';
                 if (!holdings || !holdings.items) return;
@@ -646,8 +647,14 @@
                     return { it, e, t: e ? nextPay(e) : null };
                 }).sort((a, b) => (a.t == null) - (b.t == null) || a.t - b.t);
                 for (const { it, e, t } of list) {
-                    const head = mk('p', 'dm-goal-head'); head.appendChild(mk('b', null, e ? (e.name || e.code) : it.code));
-                    if (box.children.length) head.style.marginTop = '26px'; box.appendChild(head);
+                    // 종목마다 접었다 펼 수 있고 기본은 접힘 (새로고침해도 펼친 상태 유지)
+                    const det = mk('details', 'dm-fold'), sm = mk('summary');
+                    sm.appendChild(mk('b', null, e ? (e.name || e.code) : it.code));
+                    const brief = t != null ? ' ' + new Date(t).toISOString().slice(5, 10).replace('-', '.') + ' · ' + (Math.round((t - kstDayStart()) / DAY) === 0 ? '오늘' : Math.round((t - kstDayStart()) / DAY) + '일 남음') : '';
+                    sm.appendChild(mk('span', null, brief));
+                    det.appendChild(sm);
+                    det.open = nextOpen.has(it.code);
+                    det.addEventListener('toggle', () => { if (det.open) nextOpen.add(it.code); else nextOpen.delete(it.code); });
                     const dl = mk('dl', 'dm-info');
                     const add = (k, v) => { const row = mk('div', 'dm-row'); row.appendChild(mk('dt', null, k)); row.appendChild(mk('dd', null, v)); dl.appendChild(row); };
                     if (t != null) {
@@ -662,7 +669,8 @@
                         add('최근 분배금', fmt(l.amt, 0) + '원' + (pv ? ' (' + (df > 0 ? '+' : df < 0 ? '−' : '') + fmt(Math.abs(df), 0) + ')' : ''));
                     }
                     if (py.length) add((yearSel === 'all' ? '전체' : yearSel + '년') + ' 평균 분배금', fmt(py.reduce((t, r) => t + r.amt, 0) / py.length, 1) + '원 (' + py.length + '회)');
-                    box.appendChild(dl);
+                    det.appendChild(dl);
+                    box.appendChild(det);
                 }
             }
 
