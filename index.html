@@ -280,7 +280,7 @@
 
             <p class="dm-foot">
                 예상 배당금은 보유 수량 × 시트의 1주당 분배금이고, "이번 달 누적"과 일·초 단위 숫자는 이를 30일·24시간에 균등하게 나눈 환산값입니다.
-                다음 배당일은 직전 지급일 패턴으로 추정한 날짜(주말이면 다음 월요일)입니다.
+                다음 배당일은 기준일(월말 마지막 영업일 또는 15일 무렵)에 지급 영업일 수를 더해 추정한 날짜입니다. KODEX ETF는 2027년 분배금부터 지급이 하루 빨라집니다(T+2 → T+1). 공휴일은 2027년까지만 반영했습니다.
                 1주당 분배금은 매월 달라지며 앞으로를 보장하지 않고, 모든 값은 예상이라 실제와 다를 수 있습니다.
                 2026년 6월 입금은 보기 좋게 7월에 합산해 표시합니다.
             </p>
@@ -569,12 +569,34 @@
             window.addEventListener('resize', () => { if (isModalOpen()) tick(); });
 
             // 종목별 다음 지급 예상일(직전 지급일의 '일'을 다음 달에 적용, 주말이면 다음 월요일)과 예상 배당금
+            // 종목별 지급 규칙: end = 월말 마지막 영업일 기준(다음 달 초 지급), mid = 15일(휴일이면 앞 영업일) 기준.
+            // lag = 기준일 뒤 몇 영업일에 지급하는지(T+N). KODEX는 2026년 말 분배금(기준일 12/30)부터 T+2 → T+1 (삼성자산운용 2026-12-21 발표)
+            const PAY_RULES = { '0144L0': { kind: 'end', kodex: true }, '441640': { kind: 'mid', kodex: true }, '161510': { kind: 'end', lag: 2 }, '0105E0': { kind: 'mid', lag: 1 } };
+            const KODEX_T1_FROM = Date.UTC(2026, 11, 30);
+            // 휴장일(주말 외): 2027년까지만 입력. 그 이후는 주말만 제외한다
+            const KR_HOLIDAYS = new Set(['2026-12-25', '2026-12-31', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-05', '2027-05-13', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-04', '2027-10-11', '2027-12-27', '2027-12-31']);
+            const isBiz = t => { const d = new Date(t), w = d.getUTCDay(); return w !== 0 && w !== 6 && !KR_HOLIDAYS.has(d.toISOString().slice(0, 10)); };
+            const addBiz = (t, n) => { while (n > 0) { t += DAY; if (isBiz(t)) n--; } return t; };
+            const prevBiz = t => { while (!isBiz(t)) t -= DAY; return t; };
             function nextPay(e) {
                 // 기준일: 실제로 받은 마지막 입금일. 받은 내역이 없으면 오늘까지 지급된 마지막 분배금 지급일
                 const today = kstDayStart(), key = n => String(n || '').replace(/\s+/g, '');
                 let base = NaN;
                 for (const x of receipts || []) if (key(x.name) === key(e.name) && !(x.t <= base)) base = x.t;
                 if (isNaN(base)) for (const r of e.rows) { const t = ymd(r.pay); if (!isNaN(t) && t <= today && !(t <= base)) base = t; }
+                const rule = PAY_RULES[String(e.code).toUpperCase()];
+                if (rule) {
+                    // 기준일(월말 마지막 영업일 또는 15일경)에 지급 영업일 수(T+N)를 더해 계산한다
+                    if (isNaN(base)) base = -Infinity;
+                    const n0 = new Date(today);
+                    for (let i = -1; i < 26; i++) {
+                        const y = n0.getUTCFullYear(), m = n0.getUTCMonth() + i;
+                        const rec = prevBiz(rule.kind === 'end' ? Date.UTC(y, m + 1, 0) : Date.UTC(y, m, 15));
+                        const t = addBiz(rec, rule.kodex ? (rec >= KODEX_T1_FROM ? 1 : 2) : rule.lag);
+                        if (t >= today && t > base) return t;
+                    }
+                    return null;
+                }
                 if (isNaN(base)) return null;
                 const l = new Date(base);
                 let y = l.getUTCFullYear(), m = l.getUTCMonth();
