@@ -467,6 +467,7 @@ main { display: block; }
 .dm-fold[open] summary::after { content: '\2212'; }
 .dm-fold summary span { margin-left: auto; font-size: 14.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dm-fold .dm-info { padding-bottom: 10px; }
+.dm-dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
 .dm-tax-wrap { overflow-x: auto; }
 .dm-tax { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .dm-tax th, .dm-tax td { padding: 10px 6px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
