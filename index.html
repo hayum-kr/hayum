@@ -248,6 +248,7 @@
             <h4 class="dm-sub">종목별 다음 배당</h4>
             <p class="dm-goal-head">월 예상배당의 종목별 구성 (원)</p>
             <div class="dm-chart dm-chart-sm"><canvas id="dm-chart-c" aria-label="월 예상배당 종목별 구성 차트" role="img"></canvas></div>
+            <dl class="dm-info" id="dm-split"></dl>
             <div id="dm-next"></div>
 
             <h4 class="dm-sub">1주당 분배금 추이</h4>
@@ -696,10 +697,26 @@
                 }
             }
 
+            // 월초 배당(1~10일 지급)과 월중 배당(11일 이후 지급)의 월 예상 합계
+            function renderSplit() {
+                const dl = $('dm-split'); dl.textContent = '';
+                if (!holdings || !holdings.items) return;
+                let early = 0, mid = 0;
+                for (const it of holdings.items) {
+                    const e = dist && dist.etfs.find(x => String(x.code).toUpperCase() === it.code), t = e ? nextPay(e) : null;
+                    const kind = it.kind || (t != null && new Date(t).getUTCDate() <= 10 ? '월초' : '월중');
+                    if (kind === '월초') early += it.qty * it.div; else mid += it.qty * it.div;
+                }
+                const add = (k, v) => { const row = mk('div', 'dm-row'); row.appendChild(mk('dt', null, k)); row.appendChild(mk('dd', null, v)); dl.appendChild(row); };
+                add('월초 배당 합 (예상)', fmt(early, 0) + '원');
+                add('월중 배당 합 (예상)', fmt(mid, 0) + '원');
+            }
+
             // 상세 창의 보유 수량·연 예상배당과 종목별 다음 배당
             function fillInfo() {
                 if (!holdings) return;
                 renderNext();
+                renderSplit();
                 setText('dm-expected', fmt(holdings.monthly, 0));
                 setText('dm-qty', fmt(holdings.qty, 0) + '주');
                 setText('dm-year', fmt(holdings.monthly * 12, 0) + '원');
