@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261224a">
+    <link rel="stylesheet" href="style.css?v=20261224b">
 </head>
 <body>
 
@@ -247,8 +247,10 @@
 
             <h4 class="dm-sub">종목별 다음 배당</h4>
             <p class="dm-goal-head">월 예상배당의 종목별 구성 (원)</p>
-            <div class="dm-chart dm-chart-sm"><canvas id="dm-chart-c" aria-label="월 예상배당 종목별 구성 차트" role="img"></canvas></div>
-            <dl class="dm-info" id="dm-split"></dl>
+            <div class="dm-chart dm-chart-grp" id="dm-cbox-e"><canvas id="dm-chart-ce" aria-label="월초 배당 종목별 예상 금액 차트" role="img"></canvas></div>
+            <dl class="dm-info dm-split" id="dm-split-e"></dl>
+            <div class="dm-chart dm-chart-grp" id="dm-cbox-m"><canvas id="dm-chart-cm" aria-label="월중 배당 종목별 예상 금액 차트" role="img"></canvas></div>
+            <dl class="dm-info dm-split" id="dm-split-m"></dl>
             <div id="dm-next"></div>
 
             <h4 class="dm-sub">1주당 분배금 추이</h4>
@@ -699,17 +701,17 @@
 
             // 월초 배당(1~10일 지급)과 월중 배당(11일 이후 지급)의 월 예상 합계
             function renderSplit() {
-                const dl = $('dm-split'); dl.textContent = '';
+                const de = $('dm-split-e'), dm = $('dm-split-m'); de.textContent = ''; dm.textContent = '';
                 if (!holdings || !holdings.items) return;
                 let early = 0, mid = 0;
                 for (const it of holdings.items) { if (isEarly(it)) early += it.qty * it.div; else mid += it.qty * it.div; }
-                const add = (k, v, c) => {
+                const add = (dl, k, v, c) => {
                     const row = mk('div', 'dm-row'), dt = mk('dt'), dot = mk('i', 'dm-dot');
                     dot.style.background = c; dt.appendChild(dot); dt.appendChild(document.createTextNode(k));
                     row.appendChild(dt); row.appendChild(mk('dd', null, v)); dl.appendChild(row);
                 };
-                add('월초 배당 합 (예상)', fmt(early, 0) + '원', COLOR_EARLY);
-                add('월중 배당 합 (예상)', fmt(mid, 0) + '원', COLOR_MID);
+                add(de, '월초 배당 합 (예상)', fmt(early, 0) + '원', COLOR_EARLY);
+                add(dm, '월중 배당 합 (예상)', fmt(mid, 0) + '원', COLOR_MID);
             }
             // 월초/월중 구분 색 (월별 차트·파이와 같은 색)
             const COLOR_EARLY = '#16130f', COLOR_MID = '#8a6a3f';
@@ -843,9 +845,9 @@
                     charts.splice(0).forEach(ch => ch.destroy());
                     const INK = '#16130f', INK_SOFT = '#5b554d', LINE = '#e8e4dd', PALETTE = [INK, '#8a6a3f', '#2f6b48', '#5b6f9e'];
                     // 가로 막대: 값이 큰 순서, 막대 끝에 금액 표시
-                    const hbar = (id, list, color) => {
+                    const hbar = (id, list, color, totalAll, xMax) => {
                         if (!list) return;
-                        const total = list.reduce((t, x) => t + x.val, 0);
+                        const total = totalAll || list.reduce((t, x) => t + x.val, 0);
                         charts.push(new Chart($(id), {
                             type: 'bar',
                             data: { labels: list.map(x => x.label), datasets: [{ data: list.map(x => x.val), backgroundColor: Array.isArray(color) ? color : list.map(x => typeof color === 'function' ? color(x) : color), barThickness: 22 }] },
@@ -857,7 +859,7 @@
                                     tooltip: { titleFont: { size: 15 }, bodyFont: { size: 15 }, padding: 10, callbacks: { label: c => ' ' + fmt(c.parsed.x, 0) + '원 (' + fmt(c.parsed.x / total * 100, 1) + '%)' + (list[c.dataIndex].note ? ' · ' + list[c.dataIndex].note : '') } }
                                 },
                                 scales: {
-                                    x: { display: false, beginAtZero: true },
+                                    x: { display: false, beginAtZero: true, max: xMax || undefined },
                                     y: { ticks: { color: INK, font: { size: 14 } }, grid: { display: false } }
                                 }
                             },
@@ -892,7 +894,13 @@
                             }
                         }));
                     }
-                    hbar('dm-chart-c', comp, x => x.early ? COLOR_EARLY : COLOR_MID);
+                    // 월초/월중 그룹별로 막대 차트를 나눠 각 그룹 바로 아래에 합계를 둔다 (막대 두께에 맞춰 높이 지정)
+                    const compAll = comp ? comp.reduce((t, x) => t + x.val, 0) : 0, compMax = comp ? Math.max(...comp.map(x => x.val)) : 0;   // 두 차트의 막대 길이 기준을 같게
+                    for (const [early, id, box] of [[true, 'dm-chart-ce', 'dm-cbox-e'], [false, 'dm-chart-cm', 'dm-cbox-m']]) {
+                        const part = comp ? comp.filter(x => x.early === early) : [];
+                        $(box).hidden = !part.length;
+                        if (part.length) { $(box).style.height = (part.length * 38 + 14) + 'px'; hbar(id, part, early ? COLOR_EARLY : COLOR_MID, compAll, compMax); }
+                    }
                     if (fc) charts.push(new Chart($('dm-chart-f'), {
                         type: 'bar',
                         data: { labels: fc.labels, datasets: [{ label: '실제 수령', data: fc.act, backgroundColor: '#16130f', order: 2 }, { label: '예상', data: fc.vals, backgroundColor: '#8a6a3f', order: 2 }, { type: 'line', label: '연 ' + GOAL_LABEL + ' 목표(월 환산)', data: fc.vals.map(() => GOAL_YEAR / 12), borderColor: '#16130f', borderDash: [6, 5], borderWidth: 2, pointRadius: 0, order: 1 }] },
