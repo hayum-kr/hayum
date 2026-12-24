@@ -831,7 +831,7 @@
             function renderCharts() {
                 const m = monthlyTotals(), dsr = distSeries();
                 const shortOf = code => { const e = dist && dist.etfs.find(x => String(x.code).toUpperCase() === code); return e ? (e.short || e.name || code).replace(/\s*\(.*\)$/, '') : code; };
-                const comp = holdings && holdings.items && holdings.items.length ? holdings.items.map(it => ({ label: shortOf(it.code), val: it.qty * it.div, early: isEarly(it), note: fmt(it.qty, 0) + '주 × ' + fmt(it.div, 0) + '원' })).sort((a, b) => b.val - a.val) : null;
+                const comp = holdings && holdings.items && holdings.items.length ? holdings.items.map(it => ({ label: shortOf(it.code), val: it.qty * it.div, early: isEarly(it), note: fmt(it.qty, 0) + '주 × ' + fmt(it.div, 0) + '원' })).sort((a, b) => b.early - a.early || b.val - a.val) : null;
                 const byName = new Map();
                 for (const x of receipts || []) if (inYear(x.t)) { const n = x.name.replace(/^KODEX\s*/, '').replace(/\s*액티브$/, '') || '기타'; byName.set(n, (byName.get(n) || 0) + x.amt); }
                 const fc = forecast();
