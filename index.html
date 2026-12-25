@@ -22,7 +22,7 @@
     gtag('config', 'G-F1MZ8QJR3N');
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261224b">
+    <link rel="stylesheet" href="style.css?v=20261225a">
 </head>
 <body>
 
@@ -224,18 +224,22 @@
                 <div class="dividend-cell">
                     <span class="dividend-label">오늘 예상배당</span>
                     <span class="dividend-value"><span id="dm-today">-</span><em>원</em></span>
+                    <span class="dm-gbar" aria-hidden="true"><i id="dm-today-bar"></i></span><span class="dm-gtxt" id="dm-today-g"></span>
                 </div>
                 <div class="dividend-cell">
                     <span class="dividend-label">이번 달 누적</span>
                     <span class="dividend-value"><span id="dm-mtd">-</span><em>원</em></span>
+                    <span class="dm-gbar" aria-hidden="true"><i id="dm-mtd-bar"></i></span><span class="dm-gtxt" id="dm-mtd-g"></span>
                 </div>
                 <div class="dividend-cell">
                     <span class="dividend-label">월 예상배당</span>
                     <span class="dividend-value"><span id="dm-expected">-</span><em>원</em></span>
+                    <span class="dm-gbar" aria-hidden="true"><i id="dm-expected-bar"></i></span><span class="dm-gtxt" id="dm-expected-g"></span>
                 </div>
                 <div class="dividend-cell">
                     <span class="dividend-label" id="dm-actual-l">실배당 (누적)</span>
                     <span class="dividend-value"><span id="dm-actual">-</span><em>원</em></span>
+                    <span class="dm-gbar" aria-hidden="true"><i id="dm-actual-bar"></i></span><span class="dm-gtxt" id="dm-actual-g"></span>
                 </div>
             </div>
             <p class="dm-persec" id="dm-persec"></p>
@@ -438,6 +442,7 @@
                 const total = sel.reduce((t, x) => t + x.amt, 0);
                 setText('dm-actual-l', yearSel === 'all' ? '실배당 (누적)' : yearSel + ' 실배당');
                 setText('dm-actual', fmt(total, 0));
+                setGoal('dm-actual', total, GOAL_YEAR, '연 목표 ' + GOAL_LABEL);
                 setText('dm-rc-sum-l', yearSel === 'all' ? '수령 합계 (전체)' : yearSel + '년 수령 합계');
                 setText('dm-rc-sum', fmt(total, 0) + '원');
                 let avg = '-';
@@ -541,11 +546,23 @@
                 const daily = holdings.monthly / 30;
                 const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
                 setText('dm-today', fmt(daily * frac, 2));
+                setGoal('dm-today', daily * frac, GOAL_YEAR / 360, '일 목표 ' + fmt(GOAL_YEAR / 360, 0) + '원');
                 // 이번 달 1일 0시부터 지금까지 (현재 보유 수량 기준, 월 예상배당을 넘지 않게)
-                setText('dm-mtd', fmt(Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac)), 2));
+                const mtdV = Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac));
+                setText('dm-mtd', fmt(mtdV, 2));
+                setGoal('dm-mtd', mtdV, GOAL_YEAR / 12, '월 목표 ' + fmt(GOAL_YEAR / 12 / 10000, 0) + '만원');
                 setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
                     + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
                 fitLive();
+            }
+
+            // 목표 대비 달성률 가로 막대 (GOAL_YEAR 기준: 연 목표, 월 = /12, 일 = /360). 100%를 넘으면 막대는 가득 차고 숫자는 그대로 표시
+            function setGoal(id, val, goal, label) {
+                const b = $(id + '-bar'), t = $(id + '-g');
+                if (!b || !t) return;
+                const pct = goal > 0 ? val / goal * 100 : 0;
+                b.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+                t.textContent = label + ' 대비 ' + pct.toFixed(1) + '%';
             }
 
             // 실시간 배당 칸의 숫자가 한 줄에 안 들어가면 글자 크기를 줄여 한 줄로 맞춘다 (금액이 커져도 줄바꿈 없음)
@@ -728,6 +745,7 @@
                 renderNext();
                 renderSplit();
                 setText('dm-expected', fmt(holdings.monthly, 0));
+                setGoal('dm-expected', holdings.monthly, GOAL_YEAR / 12, '월 목표 ' + fmt(GOAL_YEAR / 12 / 10000, 0) + '만원');
                 setText('dm-qty', fmt(holdings.qty, 0) + '주');
                 setText('dm-year', fmt(holdings.monthly * 12, 0) + '원');
             }
