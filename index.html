@@ -546,11 +546,11 @@
                 const daily = holdings.monthly / 30;
                 const frac = ((Date.now() + KST) - kstDayStart()) / DAY;
                 setText('dm-today', fmt(daily * frac, 2));
-                setGoal('dm-today', daily * frac, GOAL_YEAR / 360, '일 목표 ' + fmt(GOAL_YEAR / 360, 0) + '원');
+                setGoal('dm-today', daily * frac, daily, '일 예상 ' + fmt(daily, 0) + '원');
                 // 이번 달 1일 0시부터 지금까지 (현재 보유 수량 기준, 월 예상배당을 넘지 않게)
                 const mtdV = Math.min(holdings.monthly, daily * (k.getUTCDate() - 1 + frac));
                 setText('dm-mtd', fmt(mtdV, 2));
-                setGoal('dm-mtd', mtdV, GOAL_YEAR / 12, '월 목표 ' + fmt(GOAL_YEAR / 12 / 10000, 0) + '만원');
+                setGoal('dm-mtd', mtdV, holdings.monthly, '월 예상 ' + fmt(holdings.monthly, 0) + '원');
                 setText('dm-persec', '오늘 예상 일배당 ' + fmt(daily, 0) + '원 · 초당 약 ' + fmt(daily / 86400, 5) + '원씩 증가'
                     + (stale ? ' · 갱신 실패(이전 데이터 표시 중)' : ''));
                 fitLive();
