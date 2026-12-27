@@ -954,10 +954,10 @@
                     if (m) charts.push(new Chart($('dm-chart-m'), {
                         type: 'bar',
                         data: {
-                            labels: m.labels.slice().reverse(),                 // 최근 달이 왼쪽
+                            labels: m.labels,                                   // 최근 달이 오른쪽
                             datasets: [
-                                { label: '월초 배당 합', data: m.early.slice().reverse(), backgroundColor: INK },
-                                { label: '월중 배당 합', data: m.mid.slice().reverse(), backgroundColor: '#8a6a3f' }
+                                { label: '월초 배당 합', data: m.early, backgroundColor: INK },
+                                { label: '월중 배당 합', data: m.mid, backgroundColor: '#8a6a3f' }
                             ]
                         },
                         options: {
