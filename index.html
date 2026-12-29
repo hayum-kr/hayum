@@ -994,7 +994,7 @@
             }
 
             const panel = $('dividend');
-            panel.addEventListener('click', openDividend);
+            // panel.addEventListener('click', openDividend);
             panel.addEventListener('keydown', e => {
                 if (e.target !== panel) return;
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDividend(); }
